@@ -1,7 +1,6 @@
-import { HomePage, type CatalogueProduct } from "@/components/public/home";
-import { serverGet } from "@/lib/api";
+import { HomePage } from "@/components/public/home";
+import { staticProducts } from "@/lib/public-catalogue";
 
-export default async function Page() {
-  const catalogue = await serverGet<{ data: CatalogueProduct[] }>("/products?pageSize=8");
-  return <HomePage products={catalogue?.data || []} />;
+export default function Page() {
+  return <HomePage products={staticProducts} />;
 }

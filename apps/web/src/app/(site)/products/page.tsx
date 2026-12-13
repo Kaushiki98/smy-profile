@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { serverGet } from "@/lib/api";
 import { PageHero } from "@/components/public/page-hero";
+import { searchStaticProducts } from "@/lib/public-catalogue";
 import { Button } from "@/components/ui/button";
 import { ProductSearch } from "@/components/public/product-search";
 
@@ -13,12 +13,7 @@ export const metadata: Metadata = {
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
   const query = await searchParams;
-  const params = new URLSearchParams();
-  if (query.q) params.set("q", query.q);
-  if (query.category) params.set("category", query.category);
-  params.set("pageSize", "24");
-  const catalogue = await serverGet<{ data: Array<{ id: string; name: string; slug: string; summary: string; imageUrl?: string | null; imageAlt?: string | null; category?: { name: string } | null }> }>(`/products?${params.toString()}`);
-  const products = catalogue?.data || [];
+  const products = searchStaticProducts(query.q);
   return (
     <>
       <PageHero kicker="PRODUCTS" title="A catalogue of trading categories." lede="Search the quartz and industrial mineral categories. Chemical values appear only when a non-demonstration batch has been published." />

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHero } from "@/components/public/page-hero";
 import { ContactForm } from "@/components/public/forms";
-import { serverGet } from "@/lib/api";
-import type { PublicSettings } from "@/components/public/chrome";
 
 export const metadata: Metadata = { title: "Contact", description: "Contact Lakshmi Enterprises about quartz and industrial mineral supply." };
 
@@ -19,8 +17,8 @@ function safeMap(url?: string) {
   }
 }
 
-export default async function ContactPage() {
-  const settings = (await serverGet<PublicSettings & { mapEmbedUrl?: string }>("/settings/public")) || {};
+export default function ContactPage() {
+  const settings: { address?: string; phone?: string; whatsapp?: string; email?: string; mapEmbedUrl?: string } = {};
   const map = safeMap(settings.mapEmbedUrl);
   return (
     <>

@@ -1,11 +1,8 @@
 import { SiteHeader, type PublicSettings } from "@/components/public/chrome";
 import { SiteFooter, WhatsAppButton } from "@/components/public/footer";
-import { serverGet } from "@/lib/api";
 
-export const revalidate = 60;
-
-export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const settings = (await serverGet<PublicSettings>("/settings/public")) || {};
+export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  const settings: PublicSettings = {};
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",

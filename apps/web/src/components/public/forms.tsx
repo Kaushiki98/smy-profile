@@ -50,10 +50,9 @@ export function ContactForm({ type = "CONTACT" }: { type?: "CONTACT" | "BUYER" |
   );
 }
 
-export function QuoteForm() {
+export function QuoteForm({ products }: { products: ProductOption[] }) {
   const params = useSearchParams();
   const router = useRouter();
-  const [products, setProducts] = useState<ProductOption[]>([]);
   const [productId, setProductId] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -61,12 +60,9 @@ export function QuoteForm() {
   const selected = params.get("product");
 
   useEffect(() => {
-    api<{ data: ProductOption[] }>("/products?pageSize=50").then((result) => {
-      setProducts(result.data);
-      const match = result.data.find((item) => item.slug === selected);
-      if (match) setProductId(match.id);
-    }).catch(() => setProducts([]));
-  }, [selected]);
+    const match = products.find((item) => item.slug === selected);
+    if (match) setProductId(match.id);
+  }, [products, selected]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
