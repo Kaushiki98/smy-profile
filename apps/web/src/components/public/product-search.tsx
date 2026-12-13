@@ -19,7 +19,9 @@ export function ProductSearch() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row">
       <Field name="q" defaultValue={params.get("q") || ""} placeholder="Search products" aria-label="Search products" />
-      <Button type="submit" variant="primary">Search</Button>
+      <Button type="submit" variant="primary">
+        Search
+      </Button>
     </form>
   );
 }

@@ -43,7 +43,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       companyType: user.company?.type ?? null,
       isDemonstration: user.company?.isDemonstration ?? false,
       roles: user.roles.map((item) => item.role.name),
-      permissions: [...new Set(user.roles.flatMap((item) => item.role.permissions.map((entry) => entry.permission.key)))],
+      permissions: [
+        ...new Set(user.roles.flatMap((item) => item.role.permissions.map((entry) => entry.permission.key))),
+      ],
     };
   }
 }

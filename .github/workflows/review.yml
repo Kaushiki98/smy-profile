@@ -1,0 +1,37 @@
+name: Review
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  review:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Format
+        run: npx prettier --check "apps/web/src/**/*.{ts,tsx}" "apps/api/src/**/*.ts" "packages/database/**/*.ts" "packages/shared/**/*.{js,ts}"
+      - name: Public site reads only committed data
+        run: |
+          if grep -R -n -E "serverGet|@prisma/client|DATABASE_URL|from \"@lakshmi/database\"" \
+            "apps/web/src/app/(site)" \
+            apps/web/src/components/public \
+            apps/web/src/lib/public-catalogue.ts \
+            apps/web/src/lib/company.ts \
+            apps/web/src/lib/quartz-powder.ts \
+            apps/web/src/lib/quartz-granules.ts
+          then
+            echo "Public pages must read catalogue, grades, and company details from the codebase."
+            exit 1
+          fi
+      - name: Test
+        run: npm test

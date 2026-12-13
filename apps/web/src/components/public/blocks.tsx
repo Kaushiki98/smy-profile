@@ -1,52 +1,66 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ExpandableText } from "@/components/public/expandable-text";
+import { findStaticProduct, productDetailPath, supplyForms } from "@/lib/public-catalogue";
+import { cn } from "@/lib/utils";
 
-export function PageHero({ kicker, title, lede }: { kicker: string; title: string; lede: string }) {
+export function ProductCard({
+  product,
+  title,
+  className,
+}: {
+  product: { slug: string; name: string; summary: string; imageUrl?: string | null; imageAlt?: string | null };
+  title?: string;
+  className?: string;
+}) {
+  const detail = productDetailPath(product.slug);
   return (
-    <section className="border-b border-line bg-white">
-      <div className="mx-auto max-w-page px-5 py-16 md:py-24">
-        <p className="text-xs tracking-[0.28em] text-gold-deep">{kicker}</p>
-        <h1 className="mt-4 max-w-4xl font-display text-4xl font-semibold tracking-tight text-navy md:text-6xl">{title}</h1>
-        <p className="mt-6 max-w-2xl text-lg leading-8 text-mute">{lede}</p>
-      </div>
-    </section>
-  );
-}
-
-export function ProductCard({ product }: { product: { slug: string; name: string; summary: string; imageUrl?: string | null; imageAlt?: string | null } }) {
-  return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-card">
-      <div className="relative aspect-[4/3] overflow-hidden bg-navy/5">
+    <Card
+      className={cn(
+        "group flex h-full flex-col overflow-hidden border border-line shadow-[0_12px_28px_-10px_rgba(20,43,67,0.22)]",
+        className,
+      )}
+    >
+      <div className="relative h-48 overflow-hidden bg-canvas">
         {product.imageUrl ? (
-          <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill className="object-cover transition duration-700 group-hover:scale-[1.03]" sizes="(min-width: 1024px) 25vw, 100vw" />
+          <Image
+            src={product.imageUrl}
+            alt={product.imageAlt || product.name}
+            fill
+            quality={68}
+            className="object-cover transition duration-700 group-hover:scale-[1.04]"
+            sizes="(min-width: 1024px) 20rem, 100vw"
+          />
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-display text-xl text-navy">{product.name}</h3>
-        <p className="mt-2 flex-1 text-sm leading-6 text-mute">{product.summary}</p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline"><Link href={`/products/${product.slug}`}>View Details</Link></Button>
-          <Button asChild size="sm" variant="gold"><Link href={`/request-quote?product=${product.slug}`}>Request Quote</Link></Button>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h3 className="font-display text-xl text-navy">{title || product.name}</h3>
+        <ExpandableText text={product.summary} />
+        <div className={detail ? "grid grid-cols-2 items-center gap-2" : ""}>
+          <Button asChild size="sm" variant="gold" className={cn("h-11", detail && "w-full px-2")}>
+            <Link href={`/request-quote?product=${product.slug}`}>Request Quote</Link>
+          </Button>
+          {detail ? (
+            <Button asChild size="sm" variant="outline" className="h-11 w-full px-2">
+              <Link href={detail}>View Details</Link>
+            </Button>
+          ) : null}
         </div>
       </div>
-    </article>
+    </Card>
   );
 }
 
-export function EnquiryBand() {
+export function SupplyCards() {
   return (
-    <section className="bg-white">
-      <div className="mx-auto grid max-w-page gap-8 px-5 py-20 md:grid-cols-[1.2fr_0.8fr] md:items-end">
-        <div>
-          <p className="text-xs tracking-[0.28em] text-gold-deep">ENQUIRIES</p>
-          <h2 className="mt-3 font-display text-4xl tracking-tight text-navy md:text-5xl">Tell us the material, the quantity and the destination.</h2>
-        </div>
-        <div className="flex flex-wrap gap-3 md:justify-end">
-          <Button asChild size="lg"><Link href="/request-quote">Request a Quote</Link></Button>
-          <Button asChild size="lg" variant="outline"><Link href="/contact">Contact the desk</Link></Button>
-        </div>
-      </div>
-    </section>
+    <div className="mt-8 grid gap-5 max-sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-4">
+      {supplyForms.map((form) => {
+        const item = findStaticProduct(form.slug);
+        if (!item) return null;
+        return <ProductCard key={form.id} product={item} title={form.label} />;
+      })}
+    </div>
   );
 }

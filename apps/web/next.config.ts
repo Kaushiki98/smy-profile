@@ -9,8 +9,23 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 828, 1080, 1200, 1600],
     imageSizes: [256, 384, 480],
   },
+  // Old addresses from earlier versions of the site.
+  async redirects() {
+    return [
+      { source: "/products/:slug((?!quartz-powder$|quartz-granules$).+)", destination: "/products", permanent: true },
+      { source: "/quality", destination: "/about", permanent: true },
+      { source: "/industries", destination: "/", permanent: true },
+      { source: "/sourcing", destination: "/about", permanent: true },
+      { source: "/gallery", destination: "/products", permanent: true },
+    ];
+  },
   async headers() {
     return [
+      {
+        // Portal and sign-in pages are not for search engines.
+        source: "/:area(admin|buyer|supplier|login|register|forgot-password|reset-password|verify-email)/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       {
         source: "/:path*",
         headers: [

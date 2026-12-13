@@ -19,7 +19,12 @@ export class NotifyService {
         roles: { some: { role: { name: { in: ["SUPER_ADMIN", "ADMIN", "SALES", "PROCUREMENT"] } } } },
       },
     });
-    await this.push(users.map((user) => user.id), title, body, link);
+    await this.push(
+      users.map((user) => user.id),
+      title,
+      body,
+      link,
+    );
     const settings = await this.prisma.siteSetting.findUnique({ where: { key: "company" } });
     const phone = (settings?.value as { whatsapp?: string } | null)?.whatsapp;
     if (phone) await this.whatsapp.sendText(phone, `${title}\n${body}`);
@@ -32,6 +37,10 @@ export class NotifyService {
       data: unique.map((userId) => ({ userId, title, body, link })),
     });
     const users = await this.prisma.user.findMany({ where: { id: { in: unique }, deletedAt: null } });
-    await Promise.all(users.map((user) => this.mail.send(user.email, title, `${body}${link ? `\n\n${process.env.WEB_ORIGIN || ""}${link}` : ""}`)));
+    await Promise.all(
+      users.map((user) =>
+        this.mail.send(user.email, title, `${body}${link ? `\n\n${process.env.WEB_ORIGIN || ""}${link}` : ""}`),
+      ),
+    );
   }
 }

@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+} from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiTags } from "@nestjs/swagger";
 import { EnquiryType, Prisma } from "@prisma/client";
@@ -18,7 +29,18 @@ export class PlatformController {
 
   @Public()
   @Post("enquiries")
-  enquiry(@Body() body: { type?: EnquiryType; name: string; email: string; phone?: string; company?: string; country?: string; message: string }) {
+  enquiry(
+    @Body()
+    body: {
+      type?: EnquiryType;
+      name: string;
+      email: string;
+      phone?: string;
+      company?: string;
+      country?: string;
+      message: string;
+    },
+  ) {
     return this.platform.createEnquiry(body);
   }
 
@@ -48,7 +70,20 @@ export class PlatformController {
 
   @Permissions("crm.manage")
   @Post("admin/crm")
-  saveCrm(@CurrentUser() user: AuthUser, @Body() body: { id?: string; companyId?: string; rfqId?: string; type: "NOTE" | "CALL" | "EMAIL" | "FOLLOW_UP" | "MEETING"; subject: string; body?: string; dueAt?: string; completed?: boolean }) {
+  saveCrm(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      id?: string;
+      companyId?: string;
+      rfqId?: string;
+      type: "NOTE" | "CALL" | "EMAIL" | "FOLLOW_UP" | "MEETING";
+      subject: string;
+      body?: string;
+      dueAt?: string;
+      completed?: boolean;
+    },
+  ) {
     return this.platform.saveCrm(user, body);
   }
 
@@ -72,7 +107,11 @@ export class PlatformController {
 
   @Permissions("settings.manage")
   @Patch("admin/pages/:slug")
-  savePageReal(@CurrentUser() user: AuthUser, @Param("slug") slug: string, @Body() body: { title: string; summary?: string; body: string; published?: boolean }) {
+  savePageReal(
+    @CurrentUser() user: AuthUser,
+    @Param("slug") slug: string,
+    @Body() body: { title: string; summary?: string; body: string; published?: boolean },
+  ) {
     return this.platform.savePage(user, slug, body);
   }
 
@@ -84,13 +123,22 @@ export class PlatformController {
 
   @Permissions("users.manage")
   @Post("admin/users")
-  createUser(@CurrentUser() user: AuthUser, @Body() body: { email: string; fullName: string; password?: string; roleIds: string[]; status?: "ACTIVE" | "SUSPENDED" }) {
+  createUser(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: { email: string; fullName: string; password?: string; roleIds: string[]; status?: "ACTIVE" | "SUSPENDED" },
+  ) {
     return this.platform.saveUser(user, body);
   }
 
   @Permissions("users.manage")
   @Patch("admin/users/:id")
-  updateUser(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { email: string; fullName: string; password?: string; roleIds: string[]; status?: "ACTIVE" | "SUSPENDED" }) {
+  updateUser(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body()
+    body: { email: string; fullName: string; password?: string; roleIds: string[]; status?: "ACTIVE" | "SUSPENDED" },
+  ) {
     return this.platform.saveUser(user, { ...body, id });
   }
 
@@ -108,13 +156,20 @@ export class PlatformController {
 
   @Permissions("roles.manage")
   @Post("admin/roles")
-  createRole(@CurrentUser() user: AuthUser, @Body() body: { name: string; description?: string; permissionIds: string[] }) {
+  createRole(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { name: string; description?: string; permissionIds: string[] },
+  ) {
     return this.platform.saveRole(user, body);
   }
 
   @Permissions("roles.manage")
   @Patch("admin/roles/:id")
-  updateRole(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { name: string; description?: string; permissionIds: string[] }) {
+  updateRole(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { name: string; description?: string; permissionIds: string[] },
+  ) {
     return this.platform.saveRole(user, { ...body, id });
   }
 
@@ -142,7 +197,20 @@ export class PlatformController {
 
   @Permissions("orders.manage")
   @Post("admin/payments")
-  payment(@CurrentUser() user: AuthUser, @Body() body: { salesOrderId?: string; purchaseOrderId?: string; direction: "RECEIVABLE" | "PAYABLE"; amount: string; currency: string; status?: "PENDING" | "PARTIAL" | "RECEIVED" | "PAID"; reference?: string; notes?: string }) {
+  payment(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      salesOrderId?: string;
+      purchaseOrderId?: string;
+      direction: "RECEIVABLE" | "PAYABLE";
+      amount: string;
+      currency: string;
+      status?: "PENDING" | "PARTIAL" | "RECEIVED" | "PAID";
+      reference?: string;
+      notes?: string;
+    },
+  ) {
     return this.platform.recordPayment(user, body);
   }
 
@@ -162,9 +230,24 @@ export class PlatformController {
     return this.platform.invoice(user, id);
   }
 
+  @Public()
+  @Get("documents/shared/:id")
+  async sharedDownload(@Param("id") id: string) {
+    const { document, file } = await this.documents.openShared(id);
+    if (file.redirect) return { url: file.redirect };
+    return new StreamableFile(file.buffer ?? Buffer.alloc(0), {
+      type: file.mimeType,
+      disposition: `attachment; filename="${encodeURIComponent(document.fileName)}"`,
+    });
+  }
+
   @AnyPermissions("buyer.portal", "supplier.portal", "documents.manage")
   @Get("documents")
-  documentsList(@CurrentUser() user: AuthUser, @Query("relatedType") relatedType?: string, @Query("relatedId") relatedId?: string) {
+  documentsList(
+    @CurrentUser() user: AuthUser,
+    @Query("relatedType") relatedType?: string,
+    @Query("relatedId") relatedId?: string,
+  ) {
     return this.documents.list(user, relatedType, relatedId);
   }
 
@@ -203,7 +286,27 @@ export class PlatformController {
   adminUpload(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: { category?: "TECHNICAL_REPORT" | "INVOICE" | "PROFORMA" | "PACKING_LIST" | "CERTIFICATE_OF_ANALYSIS" | "CERTIFICATE_OF_ORIGIN" | "LABORATORY_REPORT" | "BILL_OF_LADING" | "COMMERCIAL_INVOICE" | "SHIPPING" | "OTHER"; visibility?: "ADMIN" | "BUYER" | "SUPPLIER" | "SHARED"; relatedType: string; relatedId: string; buyerCompanyId?: string; supplierCompanyId?: string },
+    @Body()
+    body: {
+      category?:
+        | "TECHNICAL_REPORT"
+        | "INVOICE"
+        | "PROFORMA"
+        | "PACKING_LIST"
+        | "CERTIFICATE_OF_ANALYSIS"
+        | "CERTIFICATE_OF_ORIGIN"
+        | "LABORATORY_REPORT"
+        | "BILL_OF_LADING"
+        | "COMMERCIAL_INVOICE"
+        | "SHIPPING"
+        | "SDS"
+        | "OTHER";
+      visibility?: "ADMIN" | "BUYER" | "SUPPLIER" | "SHARED";
+      relatedType: string;
+      relatedId: string;
+      buyerCompanyId?: string;
+      supplierCompanyId?: string;
+    },
   ) {
     return this.documents.save({
       actor: user,

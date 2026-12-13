@@ -9,10 +9,17 @@ import { ReferenceService } from "../common/reference.service";
 import { CURRENCY_FALLBACK, INCOTERMS } from "../common/constants";
 import { MailService } from "../integrations/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { d, listingMatch, quoteTotals } from "./calc";
+import { assertPublicQuantity, d, isEnquiryEmail, listingMatch, parseRfqQuantity, quoteTotals } from "./calc";
 import { redactQuotation } from "./redact";
 
-const OPEN_RFQ: RfqStatus[] = ["SUBMITTED", "UNDER_REVIEW", "ASSIGNED", "OFFERS_RECEIVED", "QUOTED", "REVISION_REQUESTED"];
+const OPEN_RFQ: RfqStatus[] = [
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "ASSIGNED",
+  "OFFERS_RECEIVED",
+  "QUOTED",
+  "REVISION_REQUESTED",
+];
 
 export type RfqInput = {
   productId: string;
@@ -27,6 +34,8 @@ export type RfqInput = {
   fe2o3Requirement?: string;
   ecRequirement?: string;
   meshSize?: string;
+  micronSize?: string;
+  quantityUnit?: string;
   packaging?: string;
   deliveryLocation?: string;
   destinationPort?: string;
@@ -48,8 +57,9 @@ export class CommerceService {
   ) {}
 
   async createRfq(input: RfqInput, actor: AuthUser | null, source: "PUBLIC" | "PORTAL") {
-    this.assertRfq(input);
-    const product = await this.prisma.product.findFirst({ where: { id: input.productId, deletedAt: null, isPublished: true } });
+    const quantity = this.assertRfq(input);
+    if (source === "PUBLIC") this.assertPublicTonnes(quantity);
+    const product = await this.publishedProduct(input.productId);
     if (!product) throw new BadRequestException("Select a product from the catalogue");
     const guestToken = source === "PUBLIC" ? randomToken(24) : null;
     const company = actor?.companyId ? await this.prisma.company.findUnique({ where: { id: actor.companyId } }) : null;
@@ -69,11 +79,13 @@ export class CommerceService {
           phone: input.phone || null,
           country: input.country || null,
           grade: input.grade || null,
-          quantityMt: new Decimal(input.quantityMt),
+          quantityMt: quantity.quantityMt,
           sio2Requirement: input.sio2Requirement || null,
           fe2o3Requirement: input.fe2o3Requirement || null,
           ecRequirement: input.ecRequirement || null,
           meshSize: input.meshSize || null,
+          micronSize: input.micronSize || null,
+          quantityUnit: quantity.quantityUnit,
           packaging: input.packaging || null,
           deliveryLocation: input.deliveryLocation || null,
           destinationPort: input.destinationPort || null,
@@ -84,7 +96,16 @@ export class CommerceService {
           additionalInfo: input.additionalInfo || null,
           guestUploadTokenHash: guestToken ? sha256(guestToken) : null,
           isDemonstration: company?.isDemonstration ?? false,
-          items: { create: [{ productId: product.id, grade: input.grade || null, quantityMt: new Decimal(input.quantityMt), specifications: { sio2: input.sio2Requirement || null, fe2o3: input.fe2o3Requirement || null, ec: input.ecRequirement || null, mesh: input.meshSize || null } }] },
+          items: {
+            create: [
+              {
+                productId: product.id,
+                grade: input.grade || null,
+                quantityMt: quantity.quantityMt,
+                specifications: this.itemSpecs(input, quantity),
+              },
+            ],
+          },
         },
         include: { items: { include: { product: true } } },
       });
@@ -97,8 +118,8 @@ export class CommerceService {
   async updateDraft(actor: AuthUser, id: string, input: RfqInput) {
     const rfq = await this.ownedRfq(actor, id);
     if (rfq.status !== "DRAFT") throw new BadRequestException("Only draft enquiries can be edited");
-    this.assertRfq(input);
-    const product = await this.prisma.product.findFirst({ where: { id: input.productId, deletedAt: null, isPublished: true } });
+    const quantity = this.assertRfq(input);
+    const product = await this.publishedProduct(input.productId);
     if (!product) throw new BadRequestException("Select a product from the catalogue");
     await this.prisma.rfqItem.deleteMany({ where: { rfqId: id } });
     return this.prisma.rfq.update({
@@ -110,11 +131,13 @@ export class CommerceService {
         phone: input.phone || null,
         country: input.country || null,
         grade: input.grade || null,
-        quantityMt: new Decimal(input.quantityMt),
+        quantityMt: quantity.quantityMt,
         sio2Requirement: input.sio2Requirement || null,
         fe2o3Requirement: input.fe2o3Requirement || null,
         ecRequirement: input.ecRequirement || null,
         meshSize: input.meshSize || null,
+        micronSize: input.micronSize || null,
+        quantityUnit: quantity.quantityUnit,
         packaging: input.packaging || null,
         deliveryLocation: input.deliveryLocation || null,
         destinationPort: input.destinationPort || null,
@@ -123,7 +146,16 @@ export class CommerceService {
         currency: input.currency ? await this.currency(input.currency) : null,
         requiredDeliveryDate: input.requiredDeliveryDate ? new Date(input.requiredDeliveryDate) : null,
         additionalInfo: input.additionalInfo || null,
-        items: { create: [{ productId: product.id, grade: input.grade || null, quantityMt: new Decimal(input.quantityMt) }] },
+        items: {
+          create: [
+            {
+              productId: product.id,
+              grade: input.grade || null,
+              quantityMt: quantity.quantityMt,
+              specifications: this.itemSpecs(input, quantity),
+            },
+          ],
+        },
       },
       include: { items: { include: { product: true } } },
     });
@@ -132,7 +164,10 @@ export class CommerceService {
   async submitDraft(actor: AuthUser, id: string) {
     const rfq = await this.ownedRfq(actor, id);
     if (rfq.status !== "DRAFT") throw new BadRequestException("This enquiry is already submitted");
-    const updated = await this.prisma.rfq.update({ where: { id }, data: { status: "SUBMITTED", submittedAt: new Date() } });
+    const updated = await this.prisma.rfq.update({
+      where: { id },
+      data: { status: "SUBMITTED", submittedAt: new Date() },
+    });
     await this.audit.log(actor.id, "rfq.submitted", "rfq", id, { reference: rfq.reference });
     await this.announceRfq(rfq.reference, rfq.companyName, rfq.email, id);
     return updated;
@@ -153,7 +188,10 @@ export class CommerceService {
   async buyerRfqs(actor: AuthUser) {
     return this.prisma.rfq.findMany({
       where: { buyerCompanyId: actor.companyId, deletedAt: null },
-      include: { items: { include: { product: true } }, quotations: { select: { id: true, reference: true, status: true, sellingTotal: true, currency: true } } },
+      include: {
+        items: { include: { product: true } },
+        quotations: { select: { id: true, reference: true, status: true, sellingTotal: true, currency: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -164,13 +202,22 @@ export class CommerceService {
       include: { items: { include: { product: true } }, quotations: true },
     });
     if (!rfq) throw new NotFoundException("Enquiry not found");
-    return { ...rfq, quotations: rfq.quotations.filter((item) => item.status !== "DRAFT").map((item) => redactQuotation(item, "buyer")) };
+    return {
+      ...rfq,
+      quotations: rfq.quotations
+        .filter((item) => item.status !== "DRAFT")
+        .map((item) => redactQuotation(item, "buyer")),
+    };
   }
 
   async adminRfqs(status?: string) {
     return this.prisma.rfq.findMany({
       where: { deletedAt: null, ...(status ? { status: status as RfqStatus } : {}) },
-      include: { items: { include: { product: true } }, buyerCompany: true, _count: { select: { offers: true, assignments: true } } },
+      include: {
+        items: { include: { product: true } },
+        buyerCompany: true,
+        _count: { select: { offers: true, assignments: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -227,7 +274,8 @@ export class CommerceService {
 
   async assign(actor: AuthUser, rfqId: string, supplierCompanyIds: string[], message?: string) {
     const rfq = await this.adminRfq(rfqId);
-    if (!OPEN_RFQ.includes(rfq.status) && rfq.status !== "SUBMITTED") throw new BadRequestException("This enquiry cannot be assigned");
+    if (!OPEN_RFQ.includes(rfq.status) && rfq.status !== "SUBMITTED")
+      throw new BadRequestException("This enquiry cannot be assigned");
     const suppliers = await this.prisma.company.findMany({
       where: { id: { in: supplierCompanyIds }, type: "SUPPLIER", status: "APPROVED", deletedAt: null },
       include: { users: { where: { status: "ACTIVE", deletedAt: null } } },
@@ -239,7 +287,13 @@ export class CommerceService {
       for (const supplier of suppliers) {
         await tx.supplierRfqAssignment.upsert({
           where: { rfqId_supplierCompanyId: { rfqId, supplierCompanyId: supplier.id } },
-          create: { rfqId, supplierCompanyId: supplier.id, message: message || null, assignedById: actor.id, status: "ASSIGNED" },
+          create: {
+            rfqId,
+            supplierCompanyId: supplier.id,
+            message: message || null,
+            assignedById: actor.id,
+            status: "ASSIGNED",
+          },
           update: { message: message || null, status: "ASSIGNED", assignedById: actor.id },
         });
       }
@@ -308,17 +362,21 @@ export class CommerceService {
     return { ok: true };
   }
 
-  async submitOffer(actor: AuthUser, assignmentId: string, body: {
-    listingId?: string;
-    pricePerMt: string | number;
-    currency: string;
-    quantityMt: string | number;
-    packaging?: string;
-    loadingPort?: string;
-    leadTimeDays?: number;
-    validUntil?: string;
-    notes?: string;
-  }) {
+  async submitOffer(
+    actor: AuthUser,
+    assignmentId: string,
+    body: {
+      listingId?: string;
+      pricePerMt: string | number;
+      currency: string;
+      quantityMt: string | number;
+      packaging?: string;
+      loadingPort?: string;
+      leadTimeDays?: number;
+      validUntil?: string;
+      notes?: string;
+    },
+  ) {
     const assignment = await this.mustAssignment(actor, assignmentId);
     if (["CANCELLED", "CONVERTED", "ACCEPTED", "REJECTED"].includes(assignment.rfq.status)) {
       throw new BadRequestException("This enquiry is closed");
@@ -328,7 +386,9 @@ export class CommerceService {
     const quantity = new Decimal(body.quantityMt);
     if (price.lte(0) || quantity.lte(0)) throw new BadRequestException("Enter a price and quantity");
     if (body.listingId) {
-      const listing = await this.prisma.supplierListing.findFirst({ where: { id: body.listingId, supplierCompanyId: actor.companyId ?? "none", deletedAt: null } });
+      const listing = await this.prisma.supplierListing.findFirst({
+        where: { id: body.listingId, supplierCompanyId: actor.companyId ?? "none", deletedAt: null },
+      });
       if (!listing) throw new BadRequestException("That material listing is not yours");
     }
     const currency = await this.currency(body.currency);
@@ -342,7 +402,7 @@ export class CommerceService {
       validUntil: body.validUntil ? new Date(body.validUntil) : null,
       notes: body.notes || null,
       listingId: body.listingId || null,
-      status: assignment.offer ? "REVISED" as const : "SUBMITTED" as const,
+      status: assignment.offer ? ("REVISED" as const) : ("SUBMITTED" as const),
     };
     const offer = assignment.offer
       ? await this.prisma.supplierOffer.update({ where: { id: assignment.offer.id }, data })
@@ -353,7 +413,11 @@ export class CommerceService {
     if (["ASSIGNED", "UNDER_REVIEW", "SUBMITTED", "OFFERS_RECEIVED"].includes(assignment.rfq.status)) {
       await this.prisma.rfq.update({ where: { id: assignment.rfqId }, data: { status: "OFFERS_RECEIVED" } });
     }
-    await this.notify.staff("Supplier offer received", `${assignment.rfq.reference} has a new offer.`, `/admin/rfqs/${assignment.rfqId}`);
+    await this.notify.staff(
+      "Supplier offer received",
+      `${assignment.rfq.reference} has a new offer.`,
+      `/admin/rfqs/${assignment.rfqId}`,
+    );
     await this.audit.log(actor.id, "offer.submitted", "offer", offer.id, { rfqId: assignment.rfqId });
     return offer;
   }
@@ -364,37 +428,49 @@ export class CommerceService {
         ...(rfqId ? { rfqId } : {}),
         ...(actor?.companyType === "SUPPLIER" ? { supplierCompanyId: actor.companyId ?? "none" } : {}),
       },
-      include: { supplierCompany: { select: { id: true, legalName: true, isDemonstration: true } }, listing: true, rfq: { select: { reference: true, quantityMt: true } } },
+      include: {
+        supplierCompany: { select: { id: true, legalName: true, isDemonstration: true } },
+        listing: true,
+        rfq: { select: { reference: true, quantityMt: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
 
-  async createQuotation(actor: AuthUser, body: {
-    offerId: string;
-    sellingPricePerMt: string | number;
-    procurementPricePerMt?: string | number;
-    packagingAmount?: string | number;
-    freightAmount?: string | number;
-    taxRate?: string | number;
-    quantityMt?: string | number;
-    currency?: string;
-    incoterm?: string;
-    loadingPort?: string;
-    destinationPort?: string;
-    commercialTerms?: string;
-    deliveryTerms?: string;
-    validUntil?: string;
-    revisionOfId?: string;
-  }) {
+  async createQuotation(
+    actor: AuthUser,
+    body: {
+      offerId: string;
+      sellingPricePerMt: string | number;
+      procurementPricePerMt?: string | number;
+      packagingAmount?: string | number;
+      freightAmount?: string | number;
+      taxRate?: string | number;
+      quantityMt?: string | number;
+      currency?: string;
+      incoterm?: string;
+      loadingPort?: string;
+      destinationPort?: string;
+      commercialTerms?: string;
+      deliveryTerms?: string;
+      validUntil?: string;
+      revisionOfId?: string;
+    },
+  ) {
     const offer = await this.prisma.supplierOffer.findUnique({
       where: { id: body.offerId },
       include: { rfq: { include: { items: { include: { product: true } } } }, listing: true },
     });
-    if (!offer || !["SUBMITTED", "REVISED"].includes(offer.status)) throw new BadRequestException("Choose an open supplier offer");
-    const procurement = body.procurementPricePerMt != null ? new Decimal(body.procurementPricePerMt) : offer.pricePerMt;
+    if (!offer || !["SUBMITTED", "REVISED"].includes(offer.status))
+      throw new BadRequestException("Choose an open supplier offer");
+    const procurement =
+      body.procurementPricePerMt !== undefined && body.procurementPricePerMt !== null
+        ? new Decimal(body.procurementPricePerMt)
+        : offer.pricePerMt;
     const selling = new Decimal(body.sellingPricePerMt);
     const quantity = new Decimal(body.quantityMt ?? offer.rfq.quantityMt);
-    if (selling.lte(0) || procurement.lt(0) || quantity.lte(0)) throw new BadRequestException("Check the price and quantity");
+    if (selling.lte(0) || procurement.lt(0) || quantity.lte(0))
+      throw new BadRequestException("Check the price and quantity");
     const totals = quoteTotals({
       procurementPricePerMt: procurement,
       sellingPricePerMt: selling,
@@ -446,14 +522,16 @@ export class CommerceService {
             mesh: offer.listing?.mesh ?? offer.rfq.meshSize,
             isDemonstration: Boolean(offer.listing?.isDemonstration || offer.rfq.isDemonstration),
           },
-          items: { create: [{ description: productName, quantityMt: quantity, unitPrice: selling, amount: totals.goods }] },
+          items: {
+            create: [{ description: productName, quantityMt: quantity, unitPrice: selling, amount: totals.goods }],
+          },
         },
         include: { items: true, rfq: true },
       });
     });
     await this.audit.log(actor.id, "quotation.created", "quotation", quotation.id, {
       reference: quotation.reference,
-      procurementOverridden: body.procurementPricePerMt != null,
+      procurementOverridden: body.procurementPricePerMt !== undefined && body.procurementPricePerMt !== null,
     });
     return quotation;
   }
@@ -485,11 +563,17 @@ export class CommerceService {
         sellingTotal: totals.sellingTotal,
         procurementTotal: totals.procurementTotal,
         materialMargin: totals.materialMargin,
-        commercialTerms: body.commercialTerms !== undefined ? String(body.commercialTerms || "") : current.commercialTerms,
+        commercialTerms:
+          body.commercialTerms !== undefined ? String(body.commercialTerms || "") : current.commercialTerms,
         deliveryTerms: body.deliveryTerms !== undefined ? String(body.deliveryTerms || "") : current.deliveryTerms,
         validUntil: body.validUntil ? new Date(String(body.validUntil)) : current.validUntil,
         incoterm: body.incoterm ? this.incoterm(String(body.incoterm)) : current.incoterm,
-        items: { update: { where: { id: current.items[0]?.id }, data: { quantityMt: quantity, unitPrice: selling, amount: totals.goods } } },
+        items: {
+          update: {
+            where: { id: current.items[0]?.id },
+            data: { quantityMt: quantity, unitPrice: selling, amount: totals.goods },
+          },
+        },
       },
       include: { items: true },
     });
@@ -498,33 +582,56 @@ export class CommerceService {
   }
 
   async sendQuotation(actor: AuthUser, id: string) {
-    const quotation = await this.prisma.quotation.findUnique({ where: { id }, include: { rfq: true, buyerCompany: { include: { users: true } } } });
+    const quotation = await this.prisma.quotation.findUnique({
+      where: { id },
+      include: { rfq: true, buyerCompany: { include: { users: true } } },
+    });
     if (!quotation || quotation.status !== "DRAFT") throw new BadRequestException("This quotation is not a draft");
     if (!quotation.commercialTerms || !quotation.deliveryTerms || !quotation.validUntil) {
       throw new BadRequestException("Add commercial terms, delivery terms and a validity date before sending");
     }
     await this.prisma.$transaction(async (tx) => {
-      await tx.quotation.updateMany({ where: { rfqId: quotation.rfqId, status: "SENT", id: { not: id } }, data: { status: "SUPERSEDED" } });
+      await tx.quotation.updateMany({
+        where: { rfqId: quotation.rfqId, status: "SENT", id: { not: id } },
+        data: { status: "SUPERSEDED" },
+      });
       await tx.quotation.update({ where: { id }, data: { status: "SENT", sentAt: new Date() } });
       await tx.rfq.update({ where: { id: quotation.rfqId }, data: { status: "QUOTED" } });
     });
     const recipients = quotation.buyerCompany?.users.filter((user) => user.status === "ACTIVE") ?? [];
-    await this.notify.push(recipients.map((user) => user.id), `Quotation ${quotation.reference}`, `A quotation is ready for ${quotation.rfq.reference}.`, `/buyer/quotations/${id}`);
-    await this.mail.send(quotation.rfq.email, `Quotation ${quotation.reference}`, `A quotation for ${quotation.rfq.reference} is ready in your buyer portal. Procurement cost and margin are not included in this message.`);
+    await this.notify.push(
+      recipients.map((user) => user.id),
+      `Quotation ${quotation.reference}`,
+      `A quotation is ready for ${quotation.rfq.reference}.`,
+      `/buyer/quotations/${id}`,
+    );
+    await this.mail.send(
+      quotation.rfq.email,
+      `Quotation ${quotation.reference}`,
+      `A quotation for ${quotation.rfq.reference} is ready in your buyer portal. Procurement cost and margin are not included in this message.`,
+    );
     await this.audit.log(actor.id, "quotation.sent", "quotation", id);
     return { ok: true };
   }
 
   listQuotations() {
     return this.prisma.quotation.findMany({
-      include: { items: true, rfq: { select: { reference: true, companyName: true } }, offer: { select: { id: true, pricePerMt: true, currency: true, supplierCompanyId: true } } },
+      include: {
+        items: true,
+        rfq: { select: { reference: true, companyName: true } },
+        offer: { select: { id: true, pricePerMt: true, currency: true, supplierCompanyId: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
   }
 
   allAssignments() {
     return this.prisma.supplierRfqAssignment.findMany({
-      include: { supplierCompany: true, rfq: { select: { reference: true, status: true, quantityMt: true } }, offer: true },
+      include: {
+        supplierCompany: true,
+        rfq: { select: { reference: true, status: true, quantityMt: true } },
+        offer: true,
+      },
       orderBy: { createdAt: "desc" },
     });
   }
@@ -540,40 +647,70 @@ export class CommerceService {
 
   async quotationFor(actor: AuthUser, id: string, audience: "admin" | "buyer") {
     const quotation = await this.prisma.quotation.findFirst({
-      where: { id, ...(audience === "buyer" ? { buyerCompanyId: actor.companyId ?? "none", status: { not: "DRAFT" } } : {}) },
-      include: { items: true, rfq: { include: { items: { include: { product: true } } } }, offer: audience === "admin" },
+      where: {
+        id,
+        ...(audience === "buyer" ? { buyerCompanyId: actor.companyId ?? "none", status: { not: "DRAFT" } } : {}),
+      },
+      include: {
+        items: true,
+        rfq: { include: { items: { include: { product: true } } } },
+        offer: audience === "admin",
+      },
     });
     if (!quotation) throw new NotFoundException("Quotation not found");
     return audience === "admin" ? quotation : redactQuotation(quotation, "buyer");
   }
 
   async respond(actor: AuthUser, id: string, action: "accept" | "reject" | "revision", note?: string) {
-    const quotation = await this.prisma.quotation.findFirst({ where: { id, buyerCompanyId: actor.companyId ?? "none" }, include: { rfq: { include: { items: { include: { product: true } } } }, offer: true } });
-    if (!quotation || quotation.status !== "SENT") throw new BadRequestException("This quotation is not awaiting a response");
+    const quotation = await this.prisma.quotation.findFirst({
+      where: { id, buyerCompanyId: actor.companyId ?? "none" },
+      include: { rfq: { include: { items: { include: { product: true } } } }, offer: true },
+    });
+    if (!quotation || quotation.status !== "SENT")
+      throw new BadRequestException("This quotation is not awaiting a response");
     if (quotation.validUntil && quotation.validUntil < new Date(new Date().toDateString())) {
       await this.prisma.quotation.update({ where: { id }, data: { status: "EXPIRED" } });
       throw new BadRequestException("This quotation has expired");
     }
     if (action === "revision") {
-      await this.prisma.quotation.update({ where: { id }, data: { status: "REVISION_REQUESTED", buyerNote: note || null, respondedAt: new Date() } });
+      await this.prisma.quotation.update({
+        where: { id },
+        data: { status: "REVISION_REQUESTED", buyerNote: note || null, respondedAt: new Date() },
+      });
       await this.prisma.rfq.update({ where: { id: quotation.rfqId }, data: { status: "REVISION_REQUESTED" } });
-      await this.notify.staff("Quotation revision requested", `${quotation.reference}: ${note || "No note"}`, `/admin/quotations/${id}`);
+      await this.notify.staff(
+        "Quotation revision requested",
+        `${quotation.reference}: ${note || "No note"}`,
+        `/admin/quotations/${id}`,
+      );
       await this.audit.log(actor.id, "quotation.revision_requested", "quotation", id, { note });
       return { ok: true };
     }
     if (action === "reject") {
-      await this.prisma.quotation.update({ where: { id }, data: { status: "REJECTED", buyerNote: note || null, respondedAt: new Date() } });
+      await this.prisma.quotation.update({
+        where: { id },
+        data: { status: "REJECTED", buyerNote: note || null, respondedAt: new Date() },
+      });
       await this.prisma.rfq.update({ where: { id: quotation.rfqId }, data: { status: "OFFERS_RECEIVED" } });
       await this.notify.staff("Quotation rejected", quotation.reference, `/admin/quotations/${id}`);
       await this.audit.log(actor.id, "quotation.rejected", "quotation", id);
       return { ok: true };
     }
     const order = await this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ status: string }>>`SELECT status FROM quotations WHERE id = ${id}::uuid FOR UPDATE`;
+      const locked = await tx.$queryRaw<
+        Array<{ status: string }>
+      >`SELECT status FROM quotations WHERE id = ${id}::uuid FOR UPDATE`;
       if (locked[0]?.status !== "SENT") throw new BadRequestException("This quotation is no longer open");
-      await tx.quotation.update({ where: { id }, data: { status: "ACCEPTED", buyerNote: note || null, respondedAt: new Date() } });
-      await tx.quotation.updateMany({ where: { rfqId: quotation.rfqId, id: { not: id }, status: { in: ["SENT", "DRAFT"] } }, data: { status: "SUPERSEDED" } });
-      if (quotation.offerId) await tx.supplierOffer.update({ where: { id: quotation.offerId }, data: { status: "ACCEPTED" } });
+      await tx.quotation.update({
+        where: { id },
+        data: { status: "ACCEPTED", buyerNote: note || null, respondedAt: new Date() },
+      });
+      await tx.quotation.updateMany({
+        where: { rfqId: quotation.rfqId, id: { not: id }, status: { in: ["SENT", "DRAFT"] } },
+        data: { status: "SUPERSEDED" },
+      });
+      if (quotation.offerId)
+        await tx.supplierOffer.update({ where: { id: quotation.offerId }, data: { status: "ACCEPTED" } });
       const reference = await this.refs.next(tx, "SO");
       const created = await tx.salesOrder.create({
         data: {
@@ -593,7 +730,11 @@ export class CommerceService {
       await tx.rfq.update({ where: { id: quotation.rfqId }, data: { status: "CONVERTED" } });
       return created;
     });
-    await this.notify.staff("Quotation accepted", `${quotation.reference} became sales order ${order.reference}.`, `/admin/orders/${order.id}`);
+    await this.notify.staff(
+      "Quotation accepted",
+      `${quotation.reference} became sales order ${order.reference}.`,
+      `/admin/orders/${order.id}`,
+    );
     await this.audit.log(actor.id, "quotation.accepted", "order", order.id, { quotationId: id });
     return order;
   }
@@ -609,11 +750,17 @@ export class CommerceService {
 
   private async announceRfq(reference: string, company: string, email: string, id: string) {
     await this.notify.staff("New RFQ", `${reference} from ${company}.`, `/admin/rfqs/${id}`);
-    await this.mail.send(email, `Enquiry received ${reference}`, `Thank you. Your enquiry reference is ${reference}. A member of the team will review the requirement.`);
+    await this.mail.send(
+      email,
+      `Enquiry received ${reference}`,
+      `Thank you. Your enquiry reference is ${reference}. A member of the team will review the requirement.`,
+    );
   }
 
   private async ownedRfq(actor: AuthUser, id: string) {
-    const rfq = await this.prisma.rfq.findFirst({ where: { id, buyerCompanyId: actor.companyId ?? "none", deletedAt: null } });
+    const rfq = await this.prisma.rfq.findFirst({
+      where: { id, buyerCompanyId: actor.companyId ?? "none", deletedAt: null },
+    });
     if (!rfq) throw new NotFoundException("Enquiry not found");
     return rfq;
   }
@@ -631,20 +778,60 @@ export class CommerceService {
     if (!input.contactName?.trim() || !input.companyName?.trim() || !input.email?.trim()) {
       throw new BadRequestException("Name, company and email are required");
     }
-    const quantity = Number(input.quantityMt);
-    if (!Number.isFinite(quantity) || quantity <= 0) throw new BadRequestException("Enter a quantity in metric tonnes");
+    if (!isEnquiryEmail(input.email)) {
+      throw new BadRequestException("Enter a valid email");
+    }
+    try {
+      return parseRfqQuantity(input.quantityMt, input.quantityUnit);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : "Enter a quantity");
+    }
+  }
+
+  private assertPublicTonnes(quantity: ReturnType<typeof parseRfqQuantity>) {
+    try {
+      assertPublicQuantity(quantity);
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : "Enter a quantity from 10 to 1000000 tonnes",
+      );
+    }
+  }
+
+  private itemSpecs(input: RfqInput, quantity: { quantityUnit: string }) {
+    return {
+      sio2: input.sio2Requirement || null,
+      fe2o3: input.fe2o3Requirement || null,
+      ec: input.ecRequirement || null,
+      mesh: input.meshSize || null,
+      micron: input.micronSize || null,
+      unit: quantity.quantityUnit,
+      enteredQuantity: String(input.quantityMt),
+      packaging: input.packaging || null,
+      additional: input.additionalInfo || null,
+    };
+  }
+
+  private async publishedProduct(idOrSlug: string) {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
+    return this.prisma.product.findFirst({
+      where: { deletedAt: null, isPublished: true, ...(uuid ? { id: idOrSlug } : { slug: idOrSlug }) },
+    });
   }
 
   private incoterm(value?: string | null): Incoterm | null {
     if (!value) return null;
-    if (!INCOTERMS.includes(value as (typeof INCOTERMS)[number])) throw new BadRequestException("Choose a supported Incoterm");
+    if (!INCOTERMS.includes(value as (typeof INCOTERMS)[number]))
+      throw new BadRequestException("Choose a supported Incoterm");
     return value as Incoterm;
   }
 
   private async currency(value: string) {
     const code = value.toUpperCase();
     const settings = await this.prisma.siteSetting.findUnique({ where: { key: "company" } });
-    const allowed = ((settings?.value as { currencies?: string[] } | null)?.currencies ?? [...CURRENCY_FALLBACK]).map((item) => item.toUpperCase());
+    const allowed = ((settings?.value as { currencies?: string[] } | null)?.currencies ?? [...CURRENCY_FALLBACK]).map(
+      (item) => item.toUpperCase(),
+    );
     if (!allowed.includes(code)) throw new BadRequestException("That currency is not enabled");
     return code;
   }

@@ -1,4 +1,7 @@
+import { createRequire } from "node:module";
 import { Injectable } from "@nestjs/common";
+
+const load = createRequire(__filename);
 
 type QuotePdf = {
   reference: string;
@@ -73,16 +76,28 @@ export class PdfService {
         doc.fillColor("#252B31").text(input.deliveryTerms);
       }
       doc.moveDown(0.8);
-      doc.fillColor("#777F87").fontSize(9).text(
-        input.demonstration
-          ? "This quotation uses labelled demonstration data and is not a commercial offer from live stock."
-          : "Specification values apply only to the batch identified for this quotation. This document does not certify a grade beyond the figures recorded above.",
-      );
+      doc
+        .fillColor("#777F87")
+        .fontSize(9)
+        .text(
+          input.demonstration
+            ? "This quotation uses labelled demonstration data and is not a commercial offer from live stock."
+            : "Specification values apply only to the batch identified for this quotation. This document does not certify a grade beyond the figures recorded above.",
+        );
       doc.text(`Issued by ${input.sellerName}. Subject to the enquiry and quotation terms published on the website.`);
     });
   }
 
-  invoice(input: { reference: string; orderReference: string; buyerName: string; productName: string; quantityMt: string; currency: string; total: string; incoterm: string | null }) {
+  invoice(input: {
+    reference: string;
+    orderReference: string;
+    buyerName: string;
+    productName: string;
+    quantityMt: string;
+    currency: string;
+    total: string;
+    incoterm: string | null;
+  }) {
     return this.render((doc) => {
       doc.rect(0, 0, doc.page.width, 92).fill("#142B43");
       doc.fillColor("#B99A62").fontSize(10).text("LAKSHMI ENTERPRISES", 48, 28);
@@ -97,7 +112,12 @@ export class PdfService {
       doc.moveDown(0.4);
       doc.fontSize(12).text(`Amount  ${input.currency} ${input.total}`);
       doc.moveDown(0.8);
-      doc.fontSize(9).fillColor("#777F87").text("Generated from the confirmed order for the buyer to download. Tax treatment, banking details and any regulatory certificate must be confirmed by the business before this draft is issued externally. The platform does not create certificates of origin or analysis.");
+      doc
+        .fontSize(9)
+        .fillColor("#777F87")
+        .text(
+          "Generated from the confirmed order for the buyer to download. Tax treatment, banking details and any regulatory certificate must be confirmed by the business before this draft is issued externally. The platform does not create certificates of origin or analysis.",
+        );
     });
   }
 
@@ -119,6 +139,6 @@ export class PdfService {
 }
 
 function loadPdfDocument(): typeof import("pdfkit") {
-  const loaded = require("pdfkit") as typeof import("pdfkit") & { default?: typeof import("pdfkit") };
+  const loaded = load("pdfkit") as typeof import("pdfkit") & { default?: typeof import("pdfkit") };
   return loaded.default ?? loaded;
 }

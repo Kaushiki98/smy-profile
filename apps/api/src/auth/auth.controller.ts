@@ -5,7 +5,17 @@ import { CurrentUser, Public } from "../common/decorators";
 import { AuthUser } from "../common/auth-user";
 import { readCookie } from "../common/crypto.util";
 import { AuthService } from "./auth.service";
-import { ChangePasswordDto, EmailTokenDto, EnableMfaDto, ForgotDto, LoginDto, MfaDto, RegisterBuyerDto, RegisterSupplierDto, ResetDto } from "./dto";
+import {
+  ChangePasswordDto,
+  EmailTokenDto,
+  EnableMfaDto,
+  ForgotDto,
+  LoginDto,
+  MfaDto,
+  RegisterBuyerDto,
+  RegisterSupplierDto,
+  ResetDto,
+} from "./dto";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -43,7 +53,11 @@ export class AuthController {
 
   @Public()
   @Post("refresh")
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: { refreshToken?: string }) {
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: { refreshToken?: string },
+  ) {
     const token = body.refreshToken || req.cookies?.le_refresh || readCookie(req.header("cookie"), "le_refresh");
     const result = await this.auth.refresh(token, { ip: req.ip, userAgent: req.header("user-agent") });
     this.auth.attachCookies(res, result);
@@ -52,7 +66,11 @@ export class AuthController {
 
   @Public()
   @Post("logout")
-  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response, @Body() body: { refreshToken?: string }) {
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() body: { refreshToken?: string },
+  ) {
     const token = body.refreshToken || req.cookies?.le_refresh || readCookie(req.header("cookie"), "le_refresh");
     this.auth.clearCookies(res);
     return this.auth.logout(token);

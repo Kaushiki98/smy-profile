@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
-import Script from "next/script";
+import { Analytics } from "@/components/public/analytics";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -11,8 +11,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Lakshmi Enterprises | Quartz & Mineral Trading", template: "%s · Lakshmi Enterprises" },
-  description: "Lakshmi Enterprises trades quartz and industrial minerals for buyers in India and overseas. Pure Minerals. Trusted Partnerships. Global Supply.",
-  alternates: { canonical: "/" },
+  description:
+    "Lakshmi Enterprises trades quartz and industrial minerals for buyers in India and overseas. Pure Minerals. Trusted Partnerships. Global Supply.",
   openGraph: {
     title: "Lakshmi Enterprises | Quartz & Mineral Trading",
     description: "Connecting quality quartz and industrial minerals to industries worldwide.",
@@ -30,12 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={`${inter.variable} ${manrope.variable} font-sans`}>
         {children}
-        {ga ? (
-          <>
-            <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" />
-            <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga}');`}</Script>
-          </>
-        ) : null}
+        <Analytics id={ga} />
       </body>
     </html>
   );

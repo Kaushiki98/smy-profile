@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { User } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -73,7 +79,11 @@ export class AuthService {
         district: dto.district,
       },
     });
-    await this.notify.staff("New supplier registration", `${dto.companyName} asked for a supplier account.`, "/admin/suppliers");
+    await this.notify.staff(
+      "New supplier registration",
+      `${dto.companyName} asked for a supplier account.`,
+      "/admin/suppliers",
+    );
     return user;
   }
 
@@ -81,10 +91,14 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     const valid = user ? await bcrypt.compare(password, user.passwordHash) : false;
     if (!user || user.deletedAt || !valid) throw new UnauthorizedException("Invalid email or password");
-    if (user.status === "SUSPENDED" || user.status === "REJECTED") throw new ForbiddenException("This account cannot sign in");
+    if (user.status === "SUSPENDED" || user.status === "REJECTED")
+      throw new ForbiddenException("This account cannot sign in");
     if (user.status === "PENDING_VERIFICATION") throw new ForbiddenException("Verify your email before signing in");
     if (user.mfaEnabled) {
-      const mfaToken = await this.jwt.signAsync({ sub: user.id, purpose: "mfa" }, { secret: this.secret(), expiresIn: "5m" });
+      const mfaToken = await this.jwt.signAsync(
+        { sub: user.id, purpose: "mfa" },
+        { secret: this.secret(), expiresIn: "5m" },
+      );
       return { mfaRequired: true as const, mfaToken };
     }
     return this.issueSession(user, meta);
@@ -97,9 +111,11 @@ export class AuthService {
     } catch {
       throw new UnauthorizedException("The verification step expired. Sign in again.");
     }
-    if (payload.purpose !== "mfa" || !payload.sub) throw new UnauthorizedException("The verification step expired. Sign in again.");
+    if (payload.purpose !== "mfa" || !payload.sub)
+      throw new UnauthorizedException("The verification step expired. Sign in again.");
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user?.mfaEnabled || !user.mfaSecret) throw new UnauthorizedException("Multi-factor authentication is not active");
+    if (!user?.mfaEnabled || !user.mfaSecret)
+      throw new UnauthorizedException("Multi-factor authentication is not active");
     const secret = decryptString(user.mfaSecret);
     if (!authenticator.verify({ token: dto.code, secret })) throw new UnauthorizedException("That code is not valid");
     return this.issueSession(user, meta);
@@ -142,7 +158,11 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     if (user && !user.deletedAt) {
       const preview = await this.issueToken(user.id, "PASSWORD_RESET", "/reset-password");
-      await this.mail.send(user.email, "Reset your Lakshmi Enterprises password", `Use this link within one hour to choose a new password:\n${preview.url}`);
+      await this.mail.send(
+        user.email,
+        "Reset your Lakshmi Enterprises password",
+        `Use this link within one hour to choose a new password:\n${preview.url}`,
+      );
       return { ok: true, devResetUrl: this.devUrl(preview.url) };
     }
     return { ok: true };
@@ -154,14 +174,18 @@ export class AuthService {
       where: { id: record.userId },
       data: { passwordHash: await bcrypt.hash(dto.password, 12), tokenVersion: { increment: 1 } },
     });
-    await this.prisma.session.updateMany({ where: { userId: record.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await this.prisma.session.updateMany({
+      where: { userId: record.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
     await this.audit.log(record.userId, "auth.password_reset", "user", record.userId);
     return { ok: true };
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash))) throw new UnauthorizedException("Current password is incorrect");
+    if (!(await bcrypt.compare(dto.currentPassword, user.passwordHash)))
+      throw new UnauthorizedException("Current password is incorrect");
     await this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash: await bcrypt.hash(dto.newPassword, 12), tokenVersion: { increment: 1 } },
@@ -173,10 +197,15 @@ export class AuthService {
 
   async setupMfa(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    const staff = await this.prisma.userRole.findFirst({ where: { userId, role: { name: { in: ["SUPER_ADMIN", "ADMIN", "SALES", "PROCUREMENT", "FINANCE"] } } } });
+    const staff = await this.prisma.userRole.findFirst({
+      where: { userId, role: { name: { in: ["SUPER_ADMIN", "ADMIN", "SALES", "PROCUREMENT", "FINANCE"] } } },
+    });
     if (!staff) throw new ForbiddenException("Multi-factor authentication is available for staff accounts");
     const secret = authenticator.generateSecret();
-    await this.prisma.user.update({ where: { id: userId }, data: { mfaSecret: encryptString(secret), mfaEnabled: false } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { mfaSecret: encryptString(secret), mfaEnabled: false },
+    });
     const otpauthUrl = authenticator.keyuri(user.email, "Lakshmi Enterprises", secret);
     return { otpauthUrl, secret };
   }
@@ -193,8 +222,20 @@ export class AuthService {
 
   attachCookies(res: Response, tokens: { accessToken: string; refreshToken: string }) {
     const secure = process.env.NODE_ENV === "production";
-    res.cookie("le_access", tokens.accessToken, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: durationMs(this.accessTtl, 900000) });
-    res.cookie("le_refresh", tokens.refreshToken, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: durationMs(this.refreshTtl, 604800000) });
+    res.cookie("le_access", tokens.accessToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure,
+      path: "/",
+      maxAge: durationMs(this.accessTtl, 900000),
+    });
+    res.cookie("le_refresh", tokens.refreshToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure,
+      path: "/",
+      maxAge: durationMs(this.refreshTtl, 604800000),
+    });
   }
 
   clearCookies(res: Response) {
@@ -218,7 +259,14 @@ export class AuthService {
       businessType: string;
     };
     address: { line1: string; city?: string; state?: string; district?: string; country: string };
-    profile: { kind: "buyer" | "supplier"; businessType?: string; contactPerson: string; businessCategory?: string; materialSourcingLocation?: string; district?: string };
+    profile: {
+      kind: "buyer" | "supplier";
+      businessType?: string;
+      contactPerson: string;
+      businessCategory?: string;
+      materialSourcingLocation?: string;
+      district?: string;
+    };
   }) {
     const email = input.email.toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
@@ -229,10 +277,19 @@ export class AuthService {
     const user = await this.prisma.$transaction(async (tx) => {
       const company = await tx.company.create({ data: { ...input.company, status: "PENDING" } });
       const created = await tx.user.create({
-        data: { email, passwordHash, fullName: input.fullName, phone: input.phone, status: "PENDING_VERIFICATION", companyId: company.id },
+        data: {
+          email,
+          passwordHash,
+          fullName: input.fullName,
+          phone: input.phone,
+          status: "PENDING_VERIFICATION",
+          companyId: company.id,
+        },
       });
       if (input.profile.kind === "buyer") {
-        await tx.buyerProfile.create({ data: { companyId: company.id, primaryUserId: created.id, businessType: input.profile.businessType } });
+        await tx.buyerProfile.create({
+          data: { companyId: company.id, primaryUserId: created.id, businessType: input.profile.businessType },
+        });
       } else {
         await tx.supplierProfile.create({
           data: {
@@ -245,15 +302,28 @@ export class AuthService {
           },
         });
       }
-      await tx.address.create({ data: { companyId: company.id, label: "Registered", isPrimary: true, ...input.address } });
+      await tx.address.create({
+        data: { companyId: company.id, label: "Registered", isPrimary: true, ...input.address },
+      });
       await tx.contact.create({
-        data: { companyId: company.id, name: input.profile.contactPerson, email, phone: input.phone, title: "Primary", isPrimary: true },
+        data: {
+          companyId: company.id,
+          name: input.profile.contactPerson,
+          email,
+          phone: input.phone,
+          title: "Primary",
+          isPrimary: true,
+        },
       });
       await tx.userRole.create({ data: { userId: created.id, roleId: role.id } });
       return created;
     });
     const preview = await this.issueToken(user.id, "EMAIL_VERIFY", "/verify-email");
-    await this.mail.send(email, "Verify your Lakshmi Enterprises email", `Confirm your email to continue registration:\n${preview.url}`);
+    await this.mail.send(
+      email,
+      "Verify your Lakshmi Enterprises email",
+      `Confirm your email to continue registration:\n${preview.url}`,
+    );
     await this.audit.log(user.id, `${input.role.toLowerCase()}.registered`, "user", user.id);
     return { id: user.id, status: user.status, devVerificationUrl: this.devUrl(preview.url) };
   }
@@ -327,5 +397,4 @@ export class AuthService {
   private devUrl(url: string) {
     return process.env.NODE_ENV === "production" ? undefined : url;
   }
-
 }

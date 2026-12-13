@@ -16,7 +16,13 @@ export function Logo({ tone = "dark", compact = false }: { tone?: "dark" | "ligh
       <Mark />
       <span className="leading-none">
         <span className="block font-display text-[15px] font-semibold tracking-[0.14em]">LAKSHMI</span>
-        {!compact ? <span className={cn("mt-1 block text-[10px] tracking-[0.28em]", tone === "light" ? "text-white/70" : "text-mute")}>ENTERPRISES</span> : null}
+        {!compact ? (
+          <span
+            className={cn("mt-1 block text-[10px] tracking-[0.28em]", tone === "light" ? "text-white/70" : "text-mute")}
+          >
+            ENTERPRISES
+          </span>
+        ) : null}
       </span>
     </span>
   );

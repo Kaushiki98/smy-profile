@@ -1,9 +1,18 @@
 import { Decimal } from "@prisma/client/runtime/library";
+import { PUBLIC_MAX_TONNES, PUBLIC_MIN_TONNES, PUBLIC_QUANTITY_MESSAGE } from "../../../../packages/shared/enquiry";
+
+export {
+  isEnquiryEmail,
+  PUBLIC_MAX_TONNES,
+  PUBLIC_MIN_TONNES,
+  PUBLIC_QUANTITY_MESSAGE,
+} from "../../../../packages/shared/enquiry";
 
 export function d(value: Decimal | string | number) {
   return value instanceof Decimal ? value : new Decimal(value);
 }
 
+// Buyer totals follow the selling price. Procurement cost and margin are calculated beside that total and are not added into it.
 export function quoteTotals(input: {
   procurementPricePerMt: Decimal | string | number;
   sellingPricePerMt: Decimal | string | number;
@@ -33,9 +42,44 @@ export function availableMt(onHand: Decimal | string | number, reserved: Decimal
   return d(onHand).sub(d(reserved));
 }
 
-export function canReserve(onHand: Decimal | string | number, reserved: Decimal | string | number, quantity: Decimal | string | number) {
+export function canReserve(
+  onHand: Decimal | string | number,
+  reserved: Decimal | string | number,
+  quantity: Decimal | string | number,
+) {
   const qty = d(quantity);
   return qty.gt(0) && availableMt(onHand, reserved).gte(qty);
+}
+
+export type ParsedQuantity = {
+  quantityMt: Decimal;
+  quantityUnit: "KG" | "MT";
+};
+
+// A public enquiry is entered in tonnes. A portal enquiry may be entered in kilograms; those kilograms are stored as tonnes and the original unit is kept.
+export function parseRfqQuantity(
+  quantityMt: string | number | undefined,
+  quantityUnit?: string | null,
+): ParsedQuantity {
+  const entered = Number(quantityMt);
+  const unit = String(quantityUnit || "MT").toUpperCase() === "KG" ? "KG" : "MT";
+  if (!Number.isFinite(entered) || entered <= 0) {
+    throw new Error("Enter a quantity");
+  }
+  return {
+    quantityMt: unit === "KG" ? d(entered).div(1000) : d(entered),
+    quantityUnit: unit,
+  };
+}
+
+export function assertPublicQuantity(quantity: ParsedQuantity) {
+  const outOfRange =
+    quantity.quantityUnit !== "MT" ||
+    quantity.quantityMt.lt(PUBLIC_MIN_TONNES) ||
+    quantity.quantityMt.gt(PUBLIC_MAX_TONNES);
+  if (outOfRange) {
+    throw new Error(PUBLIC_QUANTITY_MESSAGE);
+  }
 }
 
 export function formatReference(key: "RFQ" | "QUO" | "SO" | "PO", year: number, value: number) {

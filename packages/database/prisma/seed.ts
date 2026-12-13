@@ -31,19 +31,101 @@ const PERMISSIONS: Array<[string, string]> = [
 ];
 
 const ALL = PERMISSIONS.map(([key]) => key);
-const SALES = ["dashboard.view", "buyers.read", "buyers.approve", "rfqs.read", "rfqs.assign", "offers.read", "quotations.manage", "orders.manage", "documents.manage", "crm.manage", "reports.export"];
-const PROCUREMENT = ["dashboard.view", "suppliers.read", "suppliers.approve", "products.manage", "specifications.manage", "inventory.manage", "listings.review", "rfqs.read", "rfqs.assign", "offers.read", "purchase_orders.manage", "shipments.manage", "documents.manage"];
+const SALES = [
+  "dashboard.view",
+  "buyers.read",
+  "buyers.approve",
+  "rfqs.read",
+  "rfqs.assign",
+  "offers.read",
+  "quotations.manage",
+  "orders.manage",
+  "documents.manage",
+  "crm.manage",
+  "reports.export",
+];
+const PROCUREMENT = [
+  "dashboard.view",
+  "suppliers.read",
+  "suppliers.approve",
+  "products.manage",
+  "specifications.manage",
+  "inventory.manage",
+  "listings.review",
+  "rfqs.read",
+  "rfqs.assign",
+  "offers.read",
+  "purchase_orders.manage",
+  "shipments.manage",
+  "documents.manage",
+];
 const FINANCE = ["dashboard.view", "quotations.manage", "orders.manage", "documents.manage", "reports.export"];
 
 const PRODUCTS = [
-  ["Glossy Quartz", "glossy-quartz", "A quartz category requested where surface appearance is part of the buyer’s grade discussion.", "Glossy quartz is offered as a trading category. Colour, lustre and chemistry are confirmed against the batch, not from the photograph.", "/media/glossy-quartz.jpg", "Representative glossy white quartz"],
-  ["Milky Quartz", "milky-quartz", "Opaque white quartz supplied against an agreed batch specification.", "Milky quartz is a common industrial quartz description. Suitability for glass, ceramic or other use depends on the batch report.", "/media/milky-quartz.jpg", "Representative milky quartz"],
-  ["Low EC Quartz", "low-ec-quartz", "Quartz enquiries where electrical conductivity is a stated requirement.", "Low EC is a buyer requirement, not a standing certificate. Conductivity is recorded per batch when a laboratory result is available.", "/media/glossy-quartz.jpg", "Representative quartz imagery. Conductivity is confirmed by batch report, not by photograph."],
-  ["Low Iron Quartz", "low-iron-quartz", "Quartz enquiries where iron content is a stated requirement.", "Iron content is a batch measurement. This catalogue entry does not state a purity or Fe2O3 figure.", "/media/milky-quartz.jpg", "Representative quartz imagery. Iron content is confirmed by batch report, not by photograph."],
-  ["Raw Quartz Lumps", "raw-quartz-lumps", "Unprocessed quartz lumps for buyers who will agree size and chemistry per shipment.", "Lump size, moisture and chemistry are confirmed from the material that is actually offered.", "/media/quartz-lumps.jpg", "Representative raw quartz lumps"],
-  ["Processed Quartz", "processed-quartz", "Quartz that has been sized or otherwise prepared before dispatch.", "Processing details, mesh and chemistry are agreed for the batch being supplied.", "/media/quartz-lumps.jpg", "Representative quartz material"],
-  ["Quartz Powder", "quartz-powder", "Fine quartz material supplied against an agreed mesh and chemistry.", "Mesh and chemical values are batch-specific and are not stated here.", "/media/quartz-powder.jpg", "Representative quartz powder"],
-  ["Other Industrial Minerals", "other-industrial-minerals", "A route for industrial mineral enquiries outside the named quartz categories.", "Tell us the mineral, the specification you need and the quantity. Availability is confirmed only after sourcing.", "/media/mineral-loading.jpg", "Representative bulk mineral handling"],
+  [
+    "Glossy Quartz",
+    "glossy-quartz",
+    "A quartz category requested where surface appearance is part of the buyer’s grade discussion.",
+    "Glossy quartz is offered as a trading category. Colour, lustre and chemistry are confirmed against the batch, not from the photograph.",
+    "/media/glossy-quartz.jpg",
+    "Representative glossy white quartz",
+  ],
+  [
+    "Milky Quartz",
+    "milky-quartz",
+    "Opaque white quartz supplied against an agreed batch specification.",
+    "Milky quartz is a common industrial quartz description. Suitability for glass, ceramic or other use depends on the batch report.",
+    "/media/milky-quartz.jpg",
+    "Representative milky quartz",
+  ],
+  [
+    "Low EC Quartz",
+    "low-ec-quartz",
+    "Quartz enquiries where electrical conductivity is a stated requirement.",
+    "Low EC is a buyer requirement, not a standing certificate. Conductivity is recorded per batch when a laboratory result is available.",
+    "/media/glossy-quartz.jpg",
+    "Representative quartz imagery. Conductivity is confirmed by batch report, not by photograph.",
+  ],
+  [
+    "Low Iron Quartz",
+    "low-iron-quartz",
+    "Quartz enquiries where iron content is a stated requirement.",
+    "Iron content is a batch measurement. This catalogue entry does not state a purity or Fe2O3 figure.",
+    "/media/milky-quartz.jpg",
+    "Representative quartz imagery. Iron content is confirmed by batch report, not by photograph.",
+  ],
+  [
+    "Raw Quartz Lumps",
+    "raw-quartz-lumps",
+    "Unprocessed quartz lumps for buyers who will agree size and chemistry per shipment.",
+    "Lump size, moisture and chemistry are confirmed from the material that is actually offered.",
+    "/media/quartz-lumps.jpg",
+    "Representative raw quartz lumps",
+  ],
+  [
+    "Processed Quartz",
+    "processed-quartz",
+    "Quartz that has been sized or otherwise prepared before dispatch.",
+    "Processing details, mesh and chemistry are agreed for the batch being supplied.",
+    "/media/quartz-lumps.jpg",
+    "Representative quartz material",
+  ],
+  [
+    "Quartz Powder",
+    "quartz-powder",
+    "Fine quartz powder offered in 100, 200, 300 and 325 mesh. Chemistry is confirmed on the batch.",
+    "Four mesh grades are listed. Micron figures are approximate sieve openings, not guaranteed particle sizes. Chemical values appear only when a batch report is published.",
+    "/media/quartz-powder.jpg",
+    "Representative quartz powder",
+  ],
+  [
+    "Other Industrial Minerals",
+    "other-industrial-minerals",
+    "A route for industrial mineral enquiries outside the named quartz categories.",
+    "Tell us the mineral, the specification you need and the quantity. Availability is confirmed only after sourcing.",
+    "/media/mineral-loading.jpg",
+    "Representative bulk mineral handling",
+  ],
 ];
 
 const LEGAL: Record<string, { title: string; summary: string; body: string }> = {
@@ -110,7 +192,9 @@ async function main() {
       create: { name, description: `${name} system role`, isSystem: true },
     });
     await prisma.rolePermission.deleteMany({ where: { roleId: role.id } });
-    await prisma.rolePermission.createMany({ data: keys.map((key) => ({ roleId: role.id, permissionId: idFor(key) })) });
+    await prisma.rolePermission.createMany({
+      data: keys.map((key) => ({ roleId: role.id, permissionId: idFor(key) })),
+    });
   }
 
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@lakshmi.local").toLowerCase();
@@ -131,20 +215,38 @@ async function main() {
 
   const category = await prisma.productCategory.upsert({
     where: { slug: "quartz" },
-    update: { name: "Quartz", description: "Quartz categories traded by enquiry. Specifications are recorded per batch." },
-    create: { name: "Quartz", slug: "quartz", description: "Quartz categories traded by enquiry. Specifications are recorded per batch.", sortOrder: 1 },
+    update: {
+      name: "Quartz",
+      description: "Quartz categories traded by enquiry. Specifications are recorded per batch.",
+    },
+    create: {
+      name: "Quartz",
+      slug: "quartz",
+      description: "Quartz categories traded by enquiry. Specifications are recorded per batch.",
+      sortOrder: 1,
+    },
   });
 
   for (const [index, [name, slug, summary, description, imageUrl, imageAlt]] of PRODUCTS.entries()) {
     const product = await prisma.product.upsert({
       where: { slug },
-      update: { name, summary, description, imageUrl, imageAlt, isPublished: true, categoryId: category.id, sortOrder: index + 1 },
+      update: {
+        name,
+        summary,
+        description,
+        imageUrl,
+        imageAlt,
+        isPublished: true,
+        categoryId: category.id,
+        sortOrder: index + 1,
+      },
       create: {
         name,
         slug,
         summary,
         description,
-        applications: "Enquiries may come from glass, ceramics, foundry, engineered stone, construction materials and other industrial buyers. A grade is confirmed only against the batch being offered.",
+        applications:
+          "Enquiries may come from glass, ceramics, foundry, engineered stone, construction materials and other industrial buyers. A grade is confirmed only against the batch being offered.",
         imageUrl,
         imageAlt,
         isPublished: true,
@@ -161,10 +263,64 @@ async function main() {
       ["Size", ""],
       ["Mesh", ""],
     ];
-    for (const [order, [parameter, unit]] of parameters.entries()) {
+    const powderParameters =
+      slug === "quartz-powder"
+        ? [
+            ["SiO2", "%"],
+            ["Fe2O3", "%"],
+            ["Al2O3", "%"],
+            ["TiO2", "%"],
+            ["Moisture", "%"],
+            ["LOI", "%"],
+            ["Whiteness", ""],
+            ["Mesh", ""],
+            ["Micron", ""],
+            ["D50", "µm"],
+            ["D97", "µm"],
+            ["Test method", ""],
+            ["Batch number", ""],
+          ]
+        : parameters;
+    for (const [order, [parameter, unit]] of powderParameters.entries()) {
       const existing = await prisma.productSpecification.findFirst({ where: { productId: product.id, parameter } });
       if (!existing) {
-        await prisma.productSpecification.create({ data: { productId: product.id, parameter, unit: unit || null, notes: "Value is entered on the batch, not on the catalogue.", sortOrder: order } });
+        await prisma.productSpecification.create({
+          data: {
+            productId: product.id,
+            parameter,
+            unit: unit || null,
+            notes: "Value is entered on the batch, not on the catalogue.",
+            sortOrder: order,
+          },
+        });
+      }
+    }
+    if (slug === "quartz-powder") {
+      const grades = [
+        ["100 Mesh", "100-mesh", "100 Mesh", 150, "Coarse powder", 1],
+        ["200 Mesh", "200-mesh", "200 Mesh", 75, "Medium powder", 2],
+        ["300 Mesh", "300-mesh", "300 Mesh", 50, "Fine powder", 3],
+        ["325 Mesh", "325-mesh", "325 Mesh", 45, "Extra-fine powder", 4],
+      ] as const;
+      for (const [name, gradeSlug, meshLabel, micron, fineness, sortOrder] of grades) {
+        await prisma.productGrade.upsert({
+          where: { productId_slug: { productId: product.id, slug: gradeSlug } },
+          update: { name, meshLabel, micronApprox: micron, fineness, sortOrder, isActive: true },
+          create: {
+            productId: product.id,
+            name,
+            slug: gradeSlug,
+            meshLabel,
+            micronApprox: micron,
+            fineness,
+            packaging: "25 kg bags, 50 kg bags, Jumbo bags, Bulk",
+            availability: "ON_REQUEST",
+            imageUrl: "/media/quartz-powder.jpg",
+            imageAlt: "Representative quartz powder",
+            isActive: true,
+            sortOrder,
+          },
+        });
       }
     }
   }
@@ -178,7 +334,8 @@ async function main() {
         companyName: "Lakshmi Enterprises",
         legalName: "Lakshmi Enterprises",
         tagline: "Pure Minerals. Trusted Partnerships. Global Supply.",
-        description: "Lakshmi Enterprises specializes in quartz and industrial mineral trading, connecting dependable sources with businesses seeking quality raw materials and reliable bulk supply.",
+        description:
+          "Lakshmi Enterprises specializes in quartz and industrial mineral trading, connecting dependable sources with businesses seeking quality raw materials and reliable bulk supply.",
         address: "",
         phone: "",
         whatsapp: "",
@@ -199,18 +356,52 @@ async function main() {
   }
 
   const gallery = [
-    ["Quartz lumps", "Representative imagery of quartz lumps. Replace with company photographs when they are available.", "quartz-lumps", "/media/quartz-lumps.jpg"],
-    ["Glossy quartz", "Representative imagery. Surface appearance is not a chemical specification.", "glossy", "/media/glossy-quartz.jpg"],
+    [
+      "Quartz lumps",
+      "Representative imagery of quartz lumps. Replace with company photographs when they are available.",
+      "quartz-lumps",
+      "/media/quartz-lumps.jpg",
+    ],
+    [
+      "Glossy quartz",
+      "Representative imagery. Surface appearance is not a chemical specification.",
+      "glossy",
+      "/media/glossy-quartz.jpg",
+    ],
     ["Milky quartz", "Representative imagery of milky quartz.", "milky", "/media/milky-quartz.jpg"],
-    ["Raw material", "Representative raw mineral. This is not a photograph of a Lakshmi Enterprises stockyard unless replaced by one.", "raw", "/media/quartz-lumps.jpg"],
-    ["Loading", "Representative bulk handling scene, not a company operation.", "loading", "/media/mineral-loading.jpg"],
-    ["Packaging", "Representative fine material. Packaging is agreed per order.", "packaging", "/media/quartz-powder.jpg"],
+    [
+      "Raw material",
+      "Representative raw mineral. This is not a photograph of a Lakshmi Enterprises stockyard unless replaced by one.",
+      "raw",
+      "/media/quartz-lumps.jpg",
+    ],
+    [
+      "Loading",
+      "Representative bulk handling scene, not a company operation.",
+      "loading",
+      "/media/mineral-loading.jpg",
+    ],
+    [
+      "Packaging",
+      "Representative fine material. Packaging is agreed per order.",
+      "packaging",
+      "/media/quartz-powder.jpg",
+    ],
   ];
   for (const [index, [title, caption, categoryName, imageUrl]] of gallery.entries()) {
     const existing = await prisma.galleryItem.findFirst({ where: { title } });
     if (!existing) {
       await prisma.galleryItem.create({
-        data: { title, caption, category: categoryName, imageUrl, altText: caption, isRepresentative: true, sortOrder: index, published: true },
+        data: {
+          title,
+          caption,
+          category: categoryName,
+          imageUrl,
+          altText: caption,
+          isRepresentative: true,
+          sortOrder: index,
+          published: true,
+        },
       });
     }
   }
@@ -235,8 +426,18 @@ async function seedDemonstration() {
     fullName: "Demonstration Buyer",
     phone: "+910000000001",
     roleId: buyerRole.id,
-    company: { legalName: "Demonstration Buyer Company", type: "BUYER" as const, country: "India", businessType: "Glass" },
-    address: { line1: "Demonstration address — not a real site", city: "Demonstration City", state: "Demonstration State", country: "India" },
+    company: {
+      legalName: "Demonstration Buyer Company",
+      type: "BUYER" as const,
+      country: "India",
+      businessType: "Glass",
+    },
+    address: {
+      line1: "Demonstration address — not a real site",
+      city: "Demonstration City",
+      state: "Demonstration State",
+      country: "India",
+    },
   });
   await prisma.buyerProfile.upsert({
     where: { companyId: buyer.companyId },
@@ -250,8 +451,19 @@ async function seedDemonstration() {
     fullName: "Demonstration Supplier",
     phone: "+910000000002",
     roleId: supplierRole.id,
-    company: { legalName: "Demonstration Supplier Company", type: "SUPPLIER" as const, country: "India", businessType: "Quartz sourcing", gstin: "22AAAAA0000A1Z5" },
-    address: { line1: "Demonstration sourcing address — not a real site", state: "Demonstration State", district: "Demonstration District", country: "India" },
+    company: {
+      legalName: "Demonstration Supplier Company",
+      type: "SUPPLIER" as const,
+      country: "India",
+      businessType: "Quartz sourcing",
+      gstin: "22AAAAA0000A1Z5",
+    },
+    address: {
+      line1: "Demonstration sourcing address — not a real site",
+      state: "Demonstration State",
+      district: "Demonstration District",
+      country: "India",
+    },
   });
   await prisma.supplierProfile.upsert({
     where: { companyId: supplier.companyId },
@@ -267,7 +479,9 @@ async function seedDemonstration() {
   });
 
   const product = await prisma.product.findUniqueOrThrow({ where: { slug: "glossy-quartz" } });
-  const existing = await prisma.supplierListing.findFirst({ where: { supplierCompanyId: supplier.companyId, isDemonstration: true, grade: "Demonstration grade" } });
+  const existing = await prisma.supplierListing.findFirst({
+    where: { supplierCompanyId: supplier.companyId, isDemonstration: true, grade: "Demonstration grade" },
+  });
   if (!existing) {
     const listing = await prisma.supplierListing.create({
       data: {
@@ -295,7 +509,13 @@ async function seedDemonstration() {
         publishOnWebsite: false,
         isDemonstration: true,
         inventory: { create: { onHandMt: "500.000", reservedMt: "0" } },
-        movements: { create: { type: "IN", quantityMt: "500.000", notes: "Demonstration opening stock — not commercial inventory" } },
+        movements: {
+          create: {
+            type: "IN",
+            quantityMt: "500.000",
+            notes: "Demonstration opening stock — not commercial inventory",
+          },
+        },
       },
     });
     await prisma.materialBatch.create({
@@ -303,13 +523,24 @@ async function seedDemonstration() {
         productId: product.id,
         listingId: listing.id,
         batchCode: "DEMO-NOT-COMMERCIAL",
-        notes: "Demonstration sample for workflow testing. Not a commercial specification and not published on the website.",
+        notes:
+          "Demonstration sample for workflow testing. Not a commercial specification and not published on the website.",
         publishOnWebsite: false,
         isDemonstration: true,
         results: {
           create: [
-            { parameter: "SiO2", value: "99.100", unit: "%", laboratoryName: "Demonstration laboratory — not a real report" },
-            { parameter: "Fe2O3", value: "0.050", unit: "%", laboratoryName: "Demonstration laboratory — not a real report" },
+            {
+              parameter: "SiO2",
+              value: "99.100",
+              unit: "%",
+              laboratoryName: "Demonstration laboratory — not a real report",
+            },
+            {
+              parameter: "Fe2O3",
+              value: "0.050",
+              unit: "%",
+              laboratoryName: "Demonstration laboratory — not a real report",
+            },
           ],
         },
       },
@@ -343,8 +574,19 @@ async function ensureDemoUser(input: {
       roles: { create: { roleId: input.roleId } },
     },
   });
-  await prisma.address.create({ data: { companyId: company.id, label: "Demonstration", isPrimary: true, ...input.address } });
-  await prisma.contact.create({ data: { companyId: company.id, name: input.fullName, email: input.email, phone: input.phone, isPrimary: true, title: "Demonstration contact" } });
+  await prisma.address.create({
+    data: { companyId: company.id, label: "Demonstration", isPrimary: true, ...input.address },
+  });
+  await prisma.contact.create({
+    data: {
+      companyId: company.id,
+      name: input.fullName,
+      email: input.email,
+      phone: input.phone,
+      isPrimary: true,
+      title: "Demonstration contact",
+    },
+  });
   return { id: user.id, companyId: company.id };
 }
 

@@ -20,7 +20,9 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const swagger = new DocumentBuilder()
     .setTitle("Lakshmi Enterprises API")
-    .setDescription("B2B quartz and industrial mineral trading platform. Browser clients use httpOnly cookies. Scripts may send a bearer access token.")
+    .setDescription(
+      "B2B quartz and industrial mineral trading platform. Browser clients use httpOnly cookies. Scripts may send a bearer access token.",
+    )
     .setVersion("1.0")
     .addBearerAuth()
     .addCookieAuth("le_access")

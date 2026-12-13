@@ -7,6 +7,7 @@ const links: Array<[string, string]> = [
   ["/admin/buyers", "Buyers"],
   ["/admin/suppliers", "Suppliers"],
   ["/admin/products", "Products"],
+  ["/admin/grades", "Mesh grades"],
   ["/admin/categories", "Categories"],
   ["/admin/specifications", "Specifications"],
   ["/admin/batches", "Material batches"],
@@ -27,5 +28,9 @@ const links: Array<[string, string]> = [
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <PortalShell area="ADMIN" links={links}>{children}</PortalShell>;
+  return (
+    <PortalShell area="ADMIN" links={links}>
+      {children}
+    </PortalShell>
+  );
 }

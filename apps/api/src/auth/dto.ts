@@ -16,7 +16,9 @@ export class RegisterBuyerDto {
   @IsString() @MinLength(2) businessType!: string;
   @IsOptional() @Matches(gstinRule, { message: "Enter a valid GSTIN or leave it blank" }) gstin?: string;
   @IsOptional() @IsString() @MaxLength(80) registrationNumber?: string;
-  @IsString() @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" }) password!: string;
+  @IsString()
+  @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" })
+  password!: string;
 }
 
 export class RegisterSupplierDto {
@@ -34,7 +36,9 @@ export class RegisterSupplierDto {
   @IsOptional() @IsString() registrationNumber?: string;
   @IsString() businessCategory!: string;
   @IsString() materialSourcingLocation!: string;
-  @IsString() @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" }) password!: string;
+  @IsString()
+  @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" })
+  password!: string;
 }
 
 export class LoginDto {
@@ -57,12 +61,16 @@ export class ForgotDto {
 
 export class ResetDto {
   @IsString() @MinLength(20) token!: string;
-  @IsString() @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" }) password!: string;
+  @IsString()
+  @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" })
+  password!: string;
 }
 
 export class ChangePasswordDto {
   @IsString() currentPassword!: string;
-  @IsString() @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" }) newPassword!: string;
+  @IsString()
+  @Matches(passwordRule, { message: "Use at least 10 characters with upper case, lower case and a number" })
+  newPassword!: string;
 }
 
 export class EnableMfaDto {

@@ -19,8 +19,20 @@ function rewrite(value: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => rewrite(item));
   if (value instanceof Date) return value.toISOString();
   if (value && typeof value === "object") {
-    const name = (value as { constructor?: { name?: string } }).constructor?.name;
-    if (name === "Decimal" && "toString" in value) return (value as { toString: () => string }).toString();
+    const record = value as {
+      constructor?: { name?: string };
+      toString?: () => string;
+      toFixed?: unknown;
+      s?: unknown;
+      e?: unknown;
+      d?: unknown;
+    };
+    const name = record.constructor?.name;
+    const asText = record.toString;
+    const decimal =
+      typeof asText === "function" &&
+      (name === "Decimal" || (typeof record.toFixed === "function" && "d" in record && "s" in record && "e" in record));
+    if (decimal) return asText.call(value);
     const output: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) output[key] = rewrite(entry);
     return output;

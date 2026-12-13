@@ -16,6 +16,7 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` | First staff account, created once by the seed |
 | `DEMO_SEED` | `true` only in development. Refused when `NODE_ENV=production` |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Outbound email. Blank logs messages instead of sending |
+| `ENQUIRY_TO_EMAIL` | Inbox for public quote and contact forms (web app, no database). Blank uses the company email. Set with `RESEND_API_KEY` and `EMAIL_FROM` in `apps/web/.env.local` or the Vercel project. In production, enquiries are refused if `RESEND_API_KEY` is missing |
 | `STORAGE_DRIVER` | `local` or `s3` |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_BUCKET` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | S3-compatible storage |
 | `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp Business Cloud API. The public WhatsApp button uses the number saved in company settings and does not need these |

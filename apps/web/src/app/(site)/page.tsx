@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { HomePage } from "@/components/public/home";
-import { staticProducts } from "@/lib/public-catalogue";
+import { catalogueProducts } from "@/lib/public-catalogue";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Page() {
-  return <HomePage products={staticProducts} />;
+  return <HomePage products={catalogueProducts()} />;
 }

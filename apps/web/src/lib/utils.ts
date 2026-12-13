@@ -23,6 +23,17 @@ export function tonnes(value: string | number | null | undefined) {
   return `${amount.toLocaleString("en-IN", { maximumFractionDigits: 3 })} MT`;
 }
 
+export function quantityLabel(metricTonnes: string | number | null | undefined, unit?: string | null) {
+  if (unit === "KG" && metricTonnes !== null && metricTonnes !== undefined && metricTonnes !== "") {
+    const kilograms = Number(metricTonnes) * 1000;
+    if (Number.isFinite(kilograms)) return `${kilograms.toLocaleString("en-IN", { maximumFractionDigits: 3 })} KG`;
+  }
+  return tonnes(metricTonnes);
+}
+
 export function titleCase(value: string) {
-  return value.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return value
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

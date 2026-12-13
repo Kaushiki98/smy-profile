@@ -75,13 +75,42 @@ export class PartiesController {
 
   @AnyPermissions("buyer.portal", "supplier.portal")
   @Post("portal/addresses")
-  createAddress(@CurrentUser() user: AuthUser, @Body() body: { label?: string; line1: string; line2?: string; city?: string; district?: string; state?: string; postalCode?: string; country?: string; isPrimary?: boolean }) {
+  createAddress(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      label?: string;
+      line1: string;
+      line2?: string;
+      city?: string;
+      district?: string;
+      state?: string;
+      postalCode?: string;
+      country?: string;
+      isPrimary?: boolean;
+    },
+  ) {
     return this.parties.saveAddress(user, null, body);
   }
 
   @AnyPermissions("buyer.portal", "supplier.portal")
   @Patch("portal/addresses/:id")
-  updateAddress(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { label?: string; line1: string; line2?: string; city?: string; district?: string; state?: string; postalCode?: string; country?: string; isPrimary?: boolean }) {
+  updateAddress(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body()
+    body: {
+      label?: string;
+      line1: string;
+      line2?: string;
+      city?: string;
+      district?: string;
+      state?: string;
+      postalCode?: string;
+      country?: string;
+      isPrimary?: boolean;
+    },
+  ) {
     return this.parties.saveAddress(user, id, body);
   }
 
@@ -93,13 +122,20 @@ export class PartiesController {
 
   @AnyPermissions("buyer.portal", "supplier.portal")
   @Post("portal/contacts")
-  createContact(@CurrentUser() user: AuthUser, @Body() body: { name: string; email?: string; phone?: string; title?: string; isPrimary?: boolean }) {
+  createContact(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { name: string; email?: string; phone?: string; title?: string; isPrimary?: boolean },
+  ) {
     return this.parties.saveContact(user, null, body);
   }
 
   @AnyPermissions("buyer.portal", "supplier.portal")
   @Patch("portal/contacts/:id")
-  updateContact(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { name: string; email?: string; phone?: string; title?: string; isPrimary?: boolean }) {
+  updateContact(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { name: string; email?: string; phone?: string; title?: string; isPrimary?: boolean },
+  ) {
     return this.parties.saveContact(user, id, body);
   }
 

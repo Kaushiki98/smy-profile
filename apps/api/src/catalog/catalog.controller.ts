@@ -77,14 +77,45 @@ export class CatalogController {
 
   @Permissions("products.manage")
   @Post("admin/categories")
-  createCategory(@CurrentUser() user: AuthUser, @Body() body: { name: string; description?: string; sortOrder?: number }) {
+  createCategory(
+    @CurrentUser() user: AuthUser,
+    @Body() body: { name: string; description?: string; sortOrder?: number },
+  ) {
     return this.catalog.saveCategory(user, null, body);
   }
 
   @Permissions("products.manage")
   @Patch("admin/categories/:id")
-  updateCategory(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { name: string; description?: string; sortOrder?: number }) {
+  updateCategory(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { name: string; description?: string; sortOrder?: number },
+  ) {
     return this.catalog.saveCategory(user, id, body);
+  }
+
+  @Permissions("products.manage")
+  @Get("admin/grades")
+  grades() {
+    return this.catalog.listGrades();
+  }
+
+  @Permissions("products.manage")
+  @Post("admin/grades")
+  createGrade(@CurrentUser() user: AuthUser, @Body() body: Record<string, unknown>) {
+    return this.catalog.saveGrade(user, null, body);
+  }
+
+  @Permissions("products.manage")
+  @Patch("admin/grades/:id")
+  updateGrade(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    return this.catalog.saveGrade(user, id, body);
+  }
+
+  @Permissions("products.manage")
+  @Delete("admin/grades/:id")
+  archiveGrade(@CurrentUser() user: AuthUser, @Param("id") id: string) {
+    return this.catalog.archiveGrade(user, id);
   }
 
   @Permissions("specifications.manage")
@@ -95,7 +126,11 @@ export class CatalogController {
 
   @Permissions("specifications.manage")
   @Post("admin/specifications")
-  saveSpecification(@CurrentUser() user: AuthUser, @Body() body: { id?: string; productId: string; parameter: string; unit?: string; notes?: string; sortOrder?: number }) {
+  saveSpecification(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: { id?: string; productId: string; parameter: string; unit?: string; notes?: string; sortOrder?: number },
+  ) {
     return this.catalog.saveSpecification(user, body);
   }
 
@@ -113,7 +148,27 @@ export class CatalogController {
 
   @Permissions("specifications.manage")
   @Post("admin/batches")
-  saveBatch(@CurrentUser() user: AuthUser, @Body() body: { id?: string; productId: string; listingId?: string; batchCode: string; notes?: string; publishOnWebsite?: boolean; isDemonstration?: boolean; results?: Array<{ parameter: string; value: string; unit?: string; method?: string; laboratoryName?: string; testedAt?: string }> }) {
+  saveBatch(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      id?: string;
+      productId: string;
+      listingId?: string;
+      batchCode: string;
+      notes?: string;
+      publishOnWebsite?: boolean;
+      isDemonstration?: boolean;
+      results?: Array<{
+        parameter: string;
+        value: string;
+        unit?: string;
+        method?: string;
+        laboratoryName?: string;
+        testedAt?: string;
+      }>;
+    },
+  ) {
     return this.catalog.saveBatch(user, body);
   }
 

@@ -143,6 +143,7 @@ enum DocumentCategory {
   GALLERY
   VERIFICATION
   SPECIFICATION_UPLOAD
+  SDS
   OTHER
 }
 
@@ -403,6 +404,7 @@ model Product {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   specifications ProductSpecification[]
+  grades         ProductGrade[]
   batches        MaterialBatch[]
   listings       SupplierListing[]
   rfqItems       RfqItem[]
@@ -422,6 +424,33 @@ model ProductSpecification {
 
   @@index([productId])
   @@map("product_specifications")
+}
+
+model ProductGrade {
+  id               String    @id @default(uuid()) @db.Uuid
+  productId        String    @map("product_id") @db.Uuid
+  product          Product   @relation(fields: [productId], references: [id])
+  name             String
+  slug             String
+  meshLabel        String    @map("mesh_label")
+  micronApprox     Decimal?  @map("micron_approx") @db.Decimal(10, 2)
+  fineness         String
+  sieveStandard    String?   @map("sieve_standard")
+  packaging        String?   @db.Text
+  minimumOrderMt   Decimal?  @map("minimum_order_mt") @db.Decimal(14, 3)
+  availableStockMt Decimal?  @map("available_stock_mt") @db.Decimal(14, 3)
+  availability     String    @default("ON_REQUEST")
+  imageUrl         String?   @map("image_url")
+  imageAlt         String?   @map("image_alt")
+  isActive         Boolean   @default(true) @map("is_active")
+  sortOrder        Int       @default(0) @map("sort_order")
+  deletedAt        DateTime? @map("deleted_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@unique([productId, slug])
+  @@index([productId, isActive])
+  @@map("product_grades")
 }
 
 model MaterialBatch {
@@ -552,6 +581,8 @@ model Rfq {
   fe2o3Requirement      String?    @map("fe2o3_requirement")
   ecRequirement         String?    @map("ec_requirement")
   meshSize              String?    @map("mesh_size")
+  micronSize            String?    @map("micron_size")
+  quantityUnit          String     @default("MT") @map("quantity_unit") @db.VarChar(8)
   packaging             String?
   deliveryLocation      String?    @map("delivery_location")
   destinationPort       String?    @map("destination_port")

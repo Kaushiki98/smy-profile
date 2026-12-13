@@ -23,7 +23,15 @@ export class DocumentsService {
     supplierCompanyId?: string | null;
     kind?: "image" | "document";
   }) {
-    const stored = await this.storage.save(input.file, input.visibility === "ADMIN" ? "private" : input.kind === "image" && input.visibility === "SHARED" ? "public" : "private", input.kind || "document");
+    const stored = await this.storage.save(
+      input.file,
+      input.visibility === "ADMIN"
+        ? "private"
+        : input.kind === "image" && input.visibility === "SHARED"
+          ? "public"
+          : "private",
+      input.kind || "document",
+    );
     return this.prisma.document.create({
       data: {
         ownerCompanyId: input.ownerCompanyId ?? input.actor?.companyId ?? null,
@@ -51,7 +59,10 @@ export class DocumentsService {
         ...(staff
           ? {}
           : actor.companyType === "BUYER"
-            ? { OR: [{ buyerCompanyId: actor.companyId }, { ownerCompanyId: actor.companyId }], visibility: { in: ["BUYER", "SHARED"] } }
+            ? {
+                OR: [{ buyerCompanyId: actor.companyId }, { ownerCompanyId: actor.companyId }],
+                visibility: { in: ["BUYER", "SHARED"] },
+              }
             : {
                 OR: [
                   { ownerCompanyId: actor.companyId },
@@ -63,12 +74,25 @@ export class DocumentsService {
     });
   }
 
+  async openShared(id: string) {
+    const document = await this.prisma.document.findUnique({ where: { id } });
+    if (!document || document.visibility !== "SHARED") throw new NotFoundException("Document not found");
+    if (!["PRODUCT", "BATCH"].includes(document.relatedType)) throw new NotFoundException("Document not found");
+    const file = await this.storage.read(document.storageKey);
+    return { document, file };
+  }
+
   async open(actor: AuthUser, id: string) {
     const document = await this.prisma.document.findUnique({ where: { id } });
     if (!document) throw new NotFoundException("Document not found");
     const staff = actor.permissions.includes("documents.manage") || actor.roles.includes("SUPER_ADMIN");
-    const buyer = actor.companyType === "BUYER" && (document.buyerCompanyId === actor.companyId || document.ownerCompanyId === actor.companyId) && ["BUYER", "SHARED"].includes(document.visibility);
-    const supplier = actor.companyType === "SUPPLIER" && (document.supplierCompanyId === actor.companyId || document.ownerCompanyId === actor.companyId);
+    const buyer =
+      actor.companyType === "BUYER" &&
+      (document.buyerCompanyId === actor.companyId || document.ownerCompanyId === actor.companyId) &&
+      ["BUYER", "SHARED"].includes(document.visibility);
+    const supplier =
+      actor.companyType === "SUPPLIER" &&
+      (document.supplierCompanyId === actor.companyId || document.ownerCompanyId === actor.companyId);
     if (!staff && !buyer && !supplier) throw new ForbiddenException("You cannot download this document");
     const file = await this.storage.read(document.storageKey);
     return { document, file };

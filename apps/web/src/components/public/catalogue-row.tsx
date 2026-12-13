@@ -1,53 +1,117 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ProductCard } from "@/components/public/blocks";
 import type { CatalogueProduct } from "@/components/public/home";
 
-export function CatalogueRow({ products }: { products: CatalogueProduct[] }) {
+export function CatalogueRow({
+  products,
+  leading,
+  trailing,
+}: {
+  products: CatalogueProduct[];
+  leading?: ReactNode;
+  trailing?: ReactNode;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
+  const target = useRef<number | null>(null);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
 
+  // Rapid clicks add to the pending destination instead of restarting from a half-finished scroll.
   function scrollBy(direction: -1 | 1) {
     const row = scroller.current;
     if (!row) return;
     const card = row.querySelector("article");
     const distance = card ? card.getBoundingClientRect().width + 20 : row.clientWidth * 0.8;
-    row.scrollBy({ left: direction * distance, behavior: "smooth" });
+    const max = row.scrollWidth - row.clientWidth;
+    const next = Math.min(max, Math.max(0, (target.current ?? row.scrollLeft) + direction * distance));
+    target.current = next;
+    row.scrollTo({ left: next, behavior: "smooth" });
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      target.current = null;
+    }, 700);
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    const row = scroller.current;
+    if (!row || event.pointerType !== "mouse" || event.button !== 0) return;
+    drag.current = { x: event.clientX, left: row.scrollLeft, moved: false };
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const row = scroller.current;
+    const state = drag.current;
+    if (!row || !state) return;
+    const delta = event.clientX - state.x;
+    if (!state.moved && Math.abs(delta) < 5) return;
+    if (!state.moved) {
+      state.moved = true;
+      row.setPointerCapture(event.pointerId);
+      row.style.scrollSnapType = "none";
+      row.style.scrollBehavior = "auto";
+      row.style.cursor = "grabbing";
+    }
+    row.scrollLeft = state.left - delta;
+  }
+
+  function endDrag() {
+    const row = scroller.current;
+    if (row && drag.current?.moved) {
+      row.style.scrollSnapType = "";
+      row.style.scrollBehavior = "";
+      row.style.cursor = "";
+    }
+    // Keep `moved` until the click that follows a drag has been swallowed.
+    setTimeout(() => {
+      drag.current = null;
+    }, 0);
   }
 
   return (
     <div>
-      <div className="mb-3 flex justify-end gap-1.5">
-        <button type="button" aria-label="Scroll catalogue left" onClick={() => scrollBy(-1)} className="grid h-7 w-7 place-items-center rounded-full border border-line bg-white text-navy hover:border-navy/30">
-          <ChevronLeft className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" aria-label="Scroll catalogue right" onClick={() => scrollBy(1)} className="grid h-7 w-7 place-items-center rounded-full border border-line bg-white text-navy hover:border-navy/30">
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+      <div className="mb-8 flex items-end justify-between gap-6">
+        <div>{leading}</div>
+        <div className="flex items-center gap-4">
+          {trailing}
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              aria-label="Scroll products left"
+              onClick={() => scrollBy(-1)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white text-navy hover:border-navy/30"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll products right"
+              onClick={() => scrollBy(1)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-line bg-white text-navy hover:border-navy/30"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
       </div>
       <div
         ref={scroller}
-        className="flex gap-5 overflow-x-auto scroll-smooth pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={(event) => {
+          if (drag.current?.moved) event.preventDefault();
+        }}
+        className="select-none md:cursor-grab -mx-4 flex gap-5 overflow-x-auto scroll-smooth px-4 pb-12 pt-4 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         tabIndex={0}
-        aria-label="Product catalogue"
+        role="region"
+        aria-label="Products, scroll sideways for more"
       >
         {products.map((product) => (
-          <article key={product.id} className="group w-[18.5rem] shrink-0 snap-start overflow-hidden rounded-[1.4rem] border border-line bg-white shadow-card sm:w-[20rem]">
-            <div className="relative h-48 overflow-hidden bg-canvas">
-              {product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill quality={68} className="object-cover transition duration-700 group-hover:scale-[1.04]" sizes="320px" /> : null}
-            </div>
-            <div className="grid gap-3 p-5">
-              <h3 className="font-display text-xl text-navy">{product.name}</h3>
-              <p className="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-mute">{product.summary}</p>
-              <div className="flex gap-2 pt-1">
-                <Button asChild size="sm" variant="outline"><Link href={`/products/${product.slug}`}>View Details</Link></Button>
-                <Button asChild size="sm" variant="gold"><Link href={`/request-quote?product=${product.slug}`}>Request Quote</Link></Button>
-              </div>
-            </div>
-          </article>
+          <ProductCard key={product.slug} product={product} className="w-[18.5rem] shrink-0 snap-start sm:w-[20rem]" />
         ))}
       </div>
     </div>

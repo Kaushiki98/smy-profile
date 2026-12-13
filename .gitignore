@@ -17,3 +17,4 @@ apps/api/logs
 Thumbs.db
 *.tsbuildinfo
 packages/database/prisma/dev.db
+package-lock.broken.json

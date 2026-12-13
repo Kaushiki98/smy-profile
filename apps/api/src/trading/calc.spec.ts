@@ -1,4 +1,12 @@
-import { canReserve, formatReference, listingMatch, quoteTotals } from "./calc";
+import {
+  assertPublicQuantity,
+  canReserve,
+  formatReference,
+  isEnquiryEmail,
+  listingMatch,
+  parseRfqQuantity,
+  quoteTotals,
+} from "./calc";
 import { redactQuotation } from "./redact";
 
 describe("commercial calculations", () => {
@@ -59,5 +67,44 @@ describe("commercial calculations", () => {
     expect(buyer).not.toHaveProperty("procurementPricePerMt");
     expect(buyer).not.toHaveProperty("materialMargin");
     expect(buyer).not.toHaveProperty("offerId");
+  });
+});
+
+describe("public enquiry quantity", () => {
+  it("accepts 10 to 1000000 tonnes", () => {
+    expect(() => assertPublicQuantity(parseRfqQuantity("10", "MT"))).not.toThrow();
+    expect(() => assertPublicQuantity(parseRfqQuantity(1_000_000, "MT"))).not.toThrow();
+    expect(parseRfqQuantity("25", "mt").quantityUnit).toBe("MT");
+    expect(parseRfqQuantity("25").quantityMt.toFixed(3)).toBe("25.000");
+  });
+
+  it("rejects quantities outside the public range, kilograms, and blank values", () => {
+    expect(() => assertPublicQuantity(parseRfqQuantity("9.999", "MT"))).toThrow(
+      "Enter a quantity from 10 to 1000000 tonnes",
+    );
+    expect(() => assertPublicQuantity(parseRfqQuantity("1000000.001", "MT"))).toThrow(
+      "Enter a quantity from 10 to 1000000 tonnes",
+    );
+    expect(() => assertPublicQuantity(parseRfqQuantity("10000", "KG"))).toThrow(
+      "Enter a quantity from 10 to 1000000 tonnes",
+    );
+    expect(() => parseRfqQuantity("0", "MT")).toThrow("Enter a quantity");
+    expect(() => parseRfqQuantity("", "MT")).toThrow("Enter a quantity");
+    expect(() => parseRfqQuantity(undefined, "MT")).toThrow("Enter a quantity");
+  });
+
+  it("keeps kilograms for portal enquiries and converts them to tonnes", () => {
+    const parsed = parseRfqQuantity("500", "KG");
+    expect(parsed.quantityUnit).toBe("KG");
+    expect(parsed.quantityMt.toFixed(3)).toBe("0.500");
+  });
+});
+
+describe("enquiry email", () => {
+  it("accepts a normal address and rejects a blank or incomplete one", () => {
+    expect(isEnquiryEmail("buyer@example.com")).toBe(true);
+    expect(isEnquiryEmail("  buyer@example.com ")).toBe(true);
+    expect(isEnquiryEmail("not-an-email")).toBe(false);
+    expect(isEnquiryEmail("")).toBe(false);
   });
 });

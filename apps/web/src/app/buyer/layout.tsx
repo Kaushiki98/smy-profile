@@ -12,5 +12,9 @@ const links: Array<[string, string]> = [
 ];
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <PortalShell area="BUYER PORTAL" links={links}>{children}</PortalShell>;
+  return (
+    <PortalShell area="BUYER PORTAL" links={links}>
+      {children}
+    </PortalShell>
+  );
 }

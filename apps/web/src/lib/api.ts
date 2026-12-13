@@ -44,15 +44,3 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
   }
   return data as T;
 }
-
-export async function serverGet<T>(path: string): Promise<T | null> {
-  try {
-    const response = await fetch(`${process.env.API_INTERNAL_URL || "http://127.0.0.1:4000"}/api/v1${path}`, {
-      next: { revalidate: 60 },
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as T;
-  } catch {
-    return null;
-  }
-}

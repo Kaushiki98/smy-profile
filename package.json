@@ -16,13 +16,26 @@
     "db:deploy": "npm run prisma:deploy -w @lakshmi/database",
     "db:seed": "npm run seed -w @lakshmi/database",
     "test": "npm run test -w @lakshmi/api",
-    "test:e2e": "npm run test:e2e -w @lakshmi/api"
+    "test:e2e": "npm run test:e2e -w @lakshmi/api",
+    "lint": "eslint apps packages",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "overrides": {
+    "write-file-atomic": {
+      "signal-exit": "3.0.7"
+    }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "concurrently": "^9.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "postcss": "^8.5.35",
+    "prettier": "^3.10.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=20"

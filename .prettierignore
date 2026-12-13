@@ -1,0 +1,12 @@
+node_modules
+dist
+.next
+.pgdata
+.npm-cache
+.tmp
+coverage
+package-lock.json
+package-lock.broken.json
+*.jpg
+*.png
+*.webp

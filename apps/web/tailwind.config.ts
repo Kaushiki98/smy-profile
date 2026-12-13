@@ -6,10 +6,10 @@ const config: Config = {
     extend: {
       colors: {
         navy: { DEFAULT: "#142B43", deep: "#0E1E30" },
-        gold: { DEFAULT: "#B99A62", deep: "#8C7344" },
+        gold: { DEFAULT: "#B99A62", deep: "#8C7344", ink: "#7C663C" },
         canvas: "#F7F7F4",
         ink: "#252B31",
-        mute: "#777F87",
+        mute: "#5E676F",
         line: "#E6E8E9",
       },
       fontFamily: {

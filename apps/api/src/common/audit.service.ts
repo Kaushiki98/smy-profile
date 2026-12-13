@@ -6,7 +6,14 @@ import { PrismaService } from "../prisma/prisma.service";
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async log(actorId: string | null, action: string, entityType: string, entityId?: string | null, metadata?: unknown, ip?: string | null) {
+  async log(
+    actorId: string | null,
+    action: string,
+    entityType: string,
+    entityId?: string | null,
+    metadata?: unknown,
+    ip?: string | null,
+  ) {
     let safe: Prisma.InputJsonValue | undefined;
     if (metadata !== undefined) {
       safe = JSON.parse(JSON.stringify(metadata)) as Prisma.InputJsonValue;

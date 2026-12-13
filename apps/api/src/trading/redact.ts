@@ -11,14 +11,16 @@ export function stripSecrets<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => stripSecrets(item)) as T;
   if (!value || typeof value !== "object") return value;
   if (value instanceof Date) return value;
+  const decimal = value as {
+    constructor?: { name?: string };
+    toFixed?: unknown;
+    s?: unknown;
+    e?: unknown;
+    d?: unknown;
+  };
+  if (typeof decimal.toFixed === "function" && "s" in decimal && "e" in decimal && "d" in decimal) return value;
   const source = value as Record<string, unknown>;
-  const blocked = new Set([
-    "passwordHash",
-    "mfaSecret",
-    "refreshTokenHash",
-    "tokenHash",
-    "guestUploadTokenHash",
-  ]);
+  const blocked = new Set(["passwordHash", "mfaSecret", "refreshTokenHash", "tokenHash", "guestUploadTokenHash"]);
   const output: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(source)) {
     if (blocked.has(key)) continue;

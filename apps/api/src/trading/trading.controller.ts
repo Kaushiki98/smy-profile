@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, StreamableFile, UploadedFile, UseInterceptors } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  StreamableFile,
+  UploadedFile,
+  UseInterceptors,
+} from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiTags } from "@nestjs/swagger";
 import { FreightMode, ShipmentStatus } from "@prisma/client";
@@ -31,9 +42,21 @@ export class TradingController {
   @Public()
   @Post("rfqs/:id/documents")
   @UseInterceptors(FileInterceptor("file", upload))
-  async publicDocument(@Param("id") id: string, @UploadedFile() file: Express.Multer.File, @Body() body: { guestToken?: string }) {
+  async publicDocument(
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: { guestToken?: string },
+  ) {
     const rfq = await this.commerce.assertGuestOrOwner(id, null, body.guestToken);
-    return this.documents.save({ actor: null, file, category: "SPECIFICATION_UPLOAD", visibility: "ADMIN", relatedType: "RFQ", relatedId: id, buyerCompanyId: rfq.buyerCompanyId });
+    return this.documents.save({
+      actor: null,
+      file,
+      category: "SPECIFICATION_UPLOAD",
+      visibility: "ADMIN",
+      relatedType: "RFQ",
+      relatedId: id,
+      buyerCompanyId: rfq.buyerCompanyId,
+    });
   }
 
   @Permissions("buyer.portal")
@@ -45,7 +68,16 @@ export class TradingController {
   @Permissions("buyer.portal")
   @Post("buyer/rfqs")
   createBuyer(@CurrentUser() user: AuthUser, @Body() body: RfqInput) {
-    return this.commerce.createRfq({ ...body, contactName: body.contactName || user.fullName, email: body.email || user.email, companyName: body.companyName }, user, "PORTAL");
+    return this.commerce.createRfq(
+      {
+        ...body,
+        contactName: body.contactName || user.fullName,
+        email: body.email || user.email,
+        companyName: body.companyName,
+      },
+      user,
+      "PORTAL",
+    );
   }
 
   @Permissions("buyer.portal")
@@ -75,9 +107,22 @@ export class TradingController {
   @Permissions("buyer.portal")
   @Post("buyer/rfqs/:id/documents")
   @UseInterceptors(FileInterceptor("file", upload))
-  async buyerDocument(@CurrentUser() user: AuthUser, @Param("id") id: string, @UploadedFile() file: Express.Multer.File) {
+  async buyerDocument(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
     const rfq = await this.commerce.assertGuestOrOwner(id, user);
-    return this.documents.save({ actor: user, file, category: "SPECIFICATION_UPLOAD", visibility: "BUYER", relatedType: "RFQ", relatedId: id, buyerCompanyId: rfq.buyerCompanyId, ownerCompanyId: user.companyId });
+    return this.documents.save({
+      actor: user,
+      file,
+      category: "SPECIFICATION_UPLOAD",
+      visibility: "BUYER",
+      relatedType: "RFQ",
+      relatedId: id,
+      buyerCompanyId: rfq.buyerCompanyId,
+      ownerCompanyId: user.companyId,
+    });
   }
 
   @Permissions("rfqs.read")
@@ -100,7 +145,11 @@ export class TradingController {
 
   @Permissions("rfqs.assign")
   @Post("admin/rfqs/:id/assign")
-  assign(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { supplierCompanyIds: string[]; message?: string }) {
+  assign(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { supplierCompanyIds: string[]; message?: string },
+  ) {
     return this.commerce.assign(user, id, body.supplierCompanyIds || [], body.message);
   }
 
@@ -124,7 +173,22 @@ export class TradingController {
 
   @Permissions("supplier.portal")
   @Post("supplier/assignments/:id/offer")
-  offer(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { listingId?: string; pricePerMt: string; currency: string; quantityMt: string; packaging?: string; loadingPort?: string; leadTimeDays?: number; validUntil?: string; notes?: string }) {
+  offer(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body()
+    body: {
+      listingId?: string;
+      pricePerMt: string;
+      currency: string;
+      quantityMt: string;
+      packaging?: string;
+      loadingPort?: string;
+      leadTimeDays?: number;
+      validUntil?: string;
+      notes?: string;
+    },
+  ) {
     return this.commerce.submitOffer(user, id, body);
   }
 
@@ -142,7 +206,27 @@ export class TradingController {
 
   @Permissions("quotations.manage")
   @Post("admin/quotations")
-  createQuote(@CurrentUser() user: AuthUser, @Body() body: { offerId: string; sellingPricePerMt: string; procurementPricePerMt?: string; packagingAmount?: string; freightAmount?: string; taxRate?: string; quantityMt?: string; currency?: string; incoterm?: string; loadingPort?: string; destinationPort?: string; commercialTerms?: string; deliveryTerms?: string; validUntil?: string; revisionOfId?: string }) {
+  createQuote(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      offerId: string;
+      sellingPricePerMt: string;
+      procurementPricePerMt?: string;
+      packagingAmount?: string;
+      freightAmount?: string;
+      taxRate?: string;
+      quantityMt?: string;
+      currency?: string;
+      incoterm?: string;
+      loadingPort?: string;
+      destinationPort?: string;
+      commercialTerms?: string;
+      deliveryTerms?: string;
+      validUntil?: string;
+      revisionOfId?: string;
+    },
+  ) {
     return this.commerce.createQuotation(user, body);
   }
 
@@ -251,15 +335,42 @@ export class TradingController {
   @Permissions("supplier.portal")
   @Post("supplier/listings/:id/photos")
   @UseInterceptors(FileInterceptor("file", upload))
-  async listingPhoto(@CurrentUser() user: AuthUser, @Param("id") id: string, @UploadedFile() file: Express.Multer.File) {
-    return this.documents.save({ actor: user, file, category: "PRODUCT_IMAGE", visibility: "SUPPLIER", relatedType: "LISTING", relatedId: id, supplierCompanyId: user.companyId, ownerCompanyId: user.companyId, kind: "image" });
+  async listingPhoto(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.documents.save({
+      actor: user,
+      file,
+      category: "PRODUCT_IMAGE",
+      visibility: "SUPPLIER",
+      relatedType: "LISTING",
+      relatedId: id,
+      supplierCompanyId: user.companyId,
+      ownerCompanyId: user.companyId,
+      kind: "image",
+    });
   }
 
   @Permissions("supplier.portal")
   @Post("supplier/listings/:id/reports")
   @UseInterceptors(FileInterceptor("file", upload))
-  async listingReport(@CurrentUser() user: AuthUser, @Param("id") id: string, @UploadedFile() file: Express.Multer.File) {
-    return this.documents.save({ actor: user, file, category: "LABORATORY_REPORT", visibility: "SUPPLIER", relatedType: "LISTING", relatedId: id, supplierCompanyId: user.companyId, ownerCompanyId: user.companyId });
+  async listingReport(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.documents.save({
+      actor: user,
+      file,
+      category: "LABORATORY_REPORT",
+      visibility: "SUPPLIER",
+      relatedType: "LISTING",
+      relatedId: id,
+      supplierCompanyId: user.companyId,
+      ownerCompanyId: user.companyId,
+    });
   }
 
   @Permissions("listings.review")
@@ -294,7 +405,11 @@ export class TradingController {
 
   @Permissions("supplier.portal")
   @Post("supplier/listings/:id/stock")
-  supplierStock(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { quantityMt: string; note?: string }) {
+  supplierStock(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { quantityMt: string; note?: string },
+  ) {
     return this.fulfilment.adjustStock(user, id, body.quantityMt, body.note);
   }
 
@@ -354,24 +469,50 @@ export class TradingController {
 
   @Permissions("shipments.manage")
   @Post("admin/shipments")
-  createShipment(@CurrentUser() user: AuthUser, @Body() body: { salesOrderId?: string; purchaseOrderId?: string; status?: ShipmentStatus; mode?: FreightMode; loadingPort?: string; destinationPort?: string; carrier?: string; trackingRef?: string; containerRef?: string; etd?: string; eta?: string; notes?: string }) {
+  createShipment(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      salesOrderId?: string;
+      purchaseOrderId?: string;
+      status?: ShipmentStatus;
+      mode?: FreightMode;
+      loadingPort?: string;
+      destinationPort?: string;
+      carrier?: string;
+      trackingRef?: string;
+      containerRef?: string;
+      etd?: string;
+      eta?: string;
+      notes?: string;
+    },
+  ) {
     return this.fulfilment.recordShipment(user, body);
   }
 
   @Permissions("supplier.portal")
   @Post("supplier/purchase-orders/:id/dispatch")
-  dispatch(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { status?: ShipmentStatus; mode?: FreightMode; carrier?: string; trackingRef?: string; notes?: string }) {
+  dispatch(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body()
+    body: { status?: ShipmentStatus; mode?: FreightMode; carrier?: string; trackingRef?: string; notes?: string },
+  ) {
     return this.fulfilment.recordShipment(user, { ...body, purchaseOrderId: id });
   }
 
   @Permissions("shipments.manage")
   @Patch("admin/shipments/:id")
-  updateShipment(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() body: { status: ShipmentStatus; notes?: string }) {
+  updateShipment(
+    @CurrentUser() user: AuthUser,
+    @Param("id") id: string,
+    @Body() body: { status: ShipmentStatus; notes?: string },
+  ) {
     return this.fulfilment.updateShipment(user, id, body.status, body.notes);
   }
 
   private async sendPdf(user: AuthUser, id: string, audience: "admin" | "buyer") {
-    const quotation = await this.commerce.quotationFor(user, id, audience) as unknown as {
+    const quotation = (await this.commerce.quotationFor(user, id, audience)) as unknown as {
       reference: string;
       sentAt: Date | string | null;
       createdAt: Date | string;

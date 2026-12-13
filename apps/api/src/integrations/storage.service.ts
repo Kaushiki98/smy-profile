@@ -26,7 +26,10 @@ export class StorageService {
   }
 
   private usingS3() {
-    return process.env.STORAGE_DRIVER === "s3" && Boolean(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY);
+    return (
+      process.env.STORAGE_DRIVER === "s3" &&
+      Boolean(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY && process.env.S3_SECRET_KEY)
+    );
   }
 
   assertFile(file: Express.Multer.File, kind: "image" | "document") {
@@ -45,15 +48,24 @@ export class StorageService {
 
   async save(file: Express.Multer.File, visibility: "public" | "private", kind: "image" | "document") {
     this.assertFile(file, kind);
-    const extension = file.mimetype === "application/pdf" ? ".pdf" : file.mimetype === "image/png" ? ".png" : file.mimetype === "image/webp" ? ".webp" : ".jpg";
+    const extension =
+      file.mimetype === "application/pdf"
+        ? ".pdf"
+        : file.mimetype === "image/png"
+          ? ".png"
+          : file.mimetype === "image/webp"
+            ? ".webp"
+            : ".jpg";
     const key = `${visibility}/${randomUUID()}${extension}`;
     if (this.usingS3()) {
-      await this.s3().send(new PutObjectCommand({
-        Bucket: process.env.S3_BUCKET,
-        Key: key,
-        Body: file.buffer,
-        ContentType: file.mimetype,
-      }));
+      await this.s3().send(
+        new PutObjectCommand({
+          Bucket: process.env.S3_BUCKET,
+          Key: key,
+          Body: file.buffer,
+          ContentType: file.mimetype,
+        }),
+      );
     } else {
       const target = this.safePath(key);
       await mkdir(path.dirname(target), { recursive: true });
@@ -67,7 +79,9 @@ export class StorageService {
       throw new BadRequestException("Invalid file reference");
     }
     if (this.usingS3()) {
-      const url = await getSignedUrl(this.s3(), new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }), { expiresIn: 120 });
+      const url = await getSignedUrl(this.s3(), new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }), {
+        expiresIn: 120,
+      });
       return { redirect: url as string, buffer: null, mimeType: this.mimeFromKey(key) };
     }
     const buffer = await readFile(this.safePath(key));
