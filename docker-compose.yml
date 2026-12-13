@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lakshmi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lakshmi
+      POSTGRES_PASSWORD: lakshmi
+      POSTGRES_DB: lakshmi
+    ports:
+      - "5433:5432"
+    volumes:
+      - lakshmi_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakshmi -d lakshmi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  lakshmi_pg:

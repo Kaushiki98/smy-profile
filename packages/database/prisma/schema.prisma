@@ -1,0 +1,971 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  PENDING_APPROVAL
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum CompanyType {
+  BUYER
+  SUPPLIER
+  INTERNAL
+}
+
+enum CompanyStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum RfqStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  ASSIGNED
+  OFFERS_RECEIVED
+  QUOTED
+  REVISION_REQUESTED
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  CONVERTED
+}
+
+enum RfqSource {
+  PUBLIC
+  PORTAL
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  VIEWED
+  OFFERED
+  DECLINED
+}
+
+enum OfferStatus {
+  DRAFT
+  SUBMITTED
+  REVISED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  REVISION_REQUESTED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  SUPERSEDED
+}
+
+enum SalesOrderStatus {
+  CONFIRMED
+  IN_PROGRESS
+  PARTIALLY_DISPATCHED
+  DISPATCHED
+  COMPLETED
+  CANCELLED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ISSUED
+  ACKNOWLEDGED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  PLANNED
+  LOADED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+enum FreightMode {
+  SEA
+  ROAD
+  RAIL
+  MULTIMODAL
+}
+
+enum PaymentDirection {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  RECEIVED
+  PAID
+  CANCELLED
+}
+
+enum DocumentCategory {
+  TECHNICAL_REPORT
+  QUOTATION
+  INVOICE
+  PROFORMA
+  PACKING_LIST
+  CERTIFICATE_OF_ANALYSIS
+  CERTIFICATE_OF_ORIGIN
+  LABORATORY_REPORT
+  BILL_OF_LADING
+  COMMERCIAL_INVOICE
+  SHIPPING
+  PRODUCT_IMAGE
+  GALLERY
+  VERIFICATION
+  SPECIFICATION_UPLOAD
+  OTHER
+}
+
+enum DocumentVisibility {
+  ADMIN
+  BUYER
+  SUPPLIER
+  SHARED
+}
+
+enum EnquiryType {
+  CONTACT
+  BUYER
+  SUPPLIER
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+enum CrmType {
+  NOTE
+  CALL
+  EMAIL
+  FOLLOW_UP
+  MEETING
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  RESERVE
+  RELEASE
+  ADJUST
+}
+
+enum Incoterm {
+  EXW
+  FOB
+  CFR
+  CIF
+  DAP
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String     @unique
+  passwordHash    String     @map("password_hash")
+  fullName        String     @map("full_name")
+  phone           String?
+  status          UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?  @map("email_verified_at")
+  mfaEnabled      Boolean    @default(false) @map("mfa_enabled")
+  mfaSecret       String?    @map("mfa_secret")
+  tokenVersion    Int        @default(0) @map("token_version")
+  companyId       String?    @map("company_id") @db.Uuid
+  company         Company?   @relation(fields: [companyId], references: [id])
+  deletedAt       DateTime?  @map("deleted_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  roles            UserRole[]
+  sessions         Session[]
+  authTokens       AuthToken[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  buyerProfile     BuyerProfile?
+  supplierProfile  SupplierProfile?
+  documents        Document[]       @relation("UploadedDocuments")
+  reviewedListings SupplierListing[] @relation("ListingReviewer")
+
+  @@index([companyId])
+  @@index([status])
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  key         String  @unique
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Company {
+  id                   String        @id @default(uuid()) @db.Uuid
+  legalName            String        @map("legal_name")
+  tradeName            String?       @map("trade_name")
+  type                 CompanyType
+  status               CompanyStatus @default(PENDING)
+  country              String?
+  gstin                String?       @unique
+  pan                  String?       @unique
+  registrationNumber   String?       @map("registration_number")
+  businessType         String?       @map("business_type")
+  website              String?
+  rejectionReason      String?       @map("rejection_reason")
+  isDemonstration      Boolean       @default(false) @map("is_demonstration")
+  reviewedAt           DateTime?     @map("reviewed_at")
+  deletedAt            DateTime?     @map("deleted_at")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  users            User[]
+  buyerProfile     BuyerProfile?
+  supplierProfile  SupplierProfile?
+  addresses        Address[]
+  contacts         Contact[]
+  listings         SupplierListing[]
+  buyerRfqs        Rfq[]              @relation("BuyerRfqs")
+  assignments      SupplierRfqAssignment[]
+  offers           SupplierOffer[]
+  quotations       Quotation[]
+  salesOrders      SalesOrder[]
+  purchaseOrders   PurchaseOrder[]
+  documents        Document[]         @relation("CompanyDocuments")
+  crmActivities    CrmActivity[]
+
+  @@index([type, status])
+  @@map("companies")
+}
+
+model BuyerProfile {
+  id            String   @id @default(uuid()) @db.Uuid
+  companyId     String   @unique @map("company_id") @db.Uuid
+  company       Company  @relation(fields: [companyId], references: [id])
+  primaryUserId String   @unique @map("primary_user_id") @db.Uuid
+  primaryUser   User     @relation(fields: [primaryUserId], references: [id])
+  businessType  String?  @map("business_type")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("buyer_profiles")
+}
+
+model SupplierProfile {
+  id                        String   @id @default(uuid()) @db.Uuid
+  companyId                 String   @unique @map("company_id") @db.Uuid
+  company                   Company  @relation(fields: [companyId], references: [id])
+  primaryUserId             String   @unique @map("primary_user_id") @db.Uuid
+  primaryUser               User     @relation(fields: [primaryUserId], references: [id])
+  contactPerson             String   @map("contact_person")
+  businessCategory          String?  @map("business_category")
+  materialSourcingLocation  String?  @map("material_sourcing_location")
+  district                  String?
+  reviewNotes               String?  @map("review_notes") @db.Text
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  @@map("supplier_profiles")
+}
+
+model Address {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @map("company_id") @db.Uuid
+  company    Company  @relation(fields: [companyId], references: [id])
+  label      String   @default("Registered")
+  line1      String
+  line2      String?
+  city       String?
+  district   String?
+  state      String?
+  postalCode String?  @map("postal_code")
+  country    String?
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([companyId])
+  @@map("addresses")
+}
+
+model Contact {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  company   Company  @relation(fields: [companyId], references: [id])
+  name      String
+  email     String?
+  phone     String?
+  title     String?
+  isPrimary Boolean  @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([companyId])
+  @@map("contacts")
+}
+
+model ProductCategory {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  description String?   @db.Text
+  sortOrder   Int       @default(0) @map("sort_order")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  products Product[]
+
+  @@map("product_categories")
+}
+
+model Product {
+  id           String    @id @default(uuid()) @db.Uuid
+  categoryId   String?   @map("category_id") @db.Uuid
+  category     ProductCategory? @relation(fields: [categoryId], references: [id])
+  name         String
+  slug         String    @unique
+  summary      String    @db.Text
+  description  String    @db.Text
+  applications String?   @db.Text
+  imageUrl     String?   @map("image_url")
+  imageAlt     String?   @map("image_alt")
+  isPublished  Boolean   @default(false) @map("is_published")
+  sortOrder    Int       @default(0) @map("sort_order")
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  specifications ProductSpecification[]
+  batches        MaterialBatch[]
+  listings       SupplierListing[]
+  rfqItems       RfqItem[]
+
+  @@index([isPublished])
+  @@map("products")
+}
+
+model ProductSpecification {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @map("product_id") @db.Uuid
+  product   Product @relation(fields: [productId], references: [id])
+  parameter String
+  unit      String?
+  notes     String?
+  sortOrder Int     @default(0) @map("sort_order")
+
+  @@index([productId])
+  @@map("product_specifications")
+}
+
+model MaterialBatch {
+  id                String    @id @default(uuid()) @db.Uuid
+  productId         String    @map("product_id") @db.Uuid
+  product           Product   @relation(fields: [productId], references: [id])
+  listingId         String?   @map("listing_id") @db.Uuid
+  listing           SupplierListing? @relation(fields: [listingId], references: [id])
+  batchCode         String    @map("batch_code")
+  notes             String?   @db.Text
+  publishOnWebsite  Boolean   @default(false) @map("publish_on_website")
+  isDemonstration   Boolean   @default(false) @map("is_demonstration")
+  deletedAt         DateTime? @map("deleted_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  results BatchTestResult[]
+
+  @@index([productId])
+  @@index([batchCode])
+  @@map("material_batches")
+}
+
+model BatchTestResult {
+  id              String        @id @default(uuid()) @db.Uuid
+  batchId         String        @map("batch_id") @db.Uuid
+  batch           MaterialBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  parameter       String
+  value           String
+  unit            String?
+  method          String?
+  laboratoryName  String?       @map("laboratory_name")
+  testedAt        DateTime?     @map("tested_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@index([batchId])
+  @@map("batch_test_results")
+}
+
+model SupplierListing {
+  id                     String        @id @default(uuid()) @db.Uuid
+  supplierCompanyId      String        @map("supplier_company_id") @db.Uuid
+  supplierCompany        Company       @relation(fields: [supplierCompanyId], references: [id])
+  productId              String        @map("product_id") @db.Uuid
+  product                Product       @relation(fields: [productId], references: [id])
+  materialType           String?       @map("material_type")
+  grade                  String?
+  sio2                   Decimal?      @db.Decimal(8, 3)
+  fe2o3                  Decimal?      @db.Decimal(8, 4)
+  al2o3                  Decimal?      @db.Decimal(8, 4)
+  electricalConductivity Decimal?      @map("electrical_conductivity") @db.Decimal(12, 4)
+  ecUnit                 String?       @map("ec_unit")
+  moisture               Decimal?      @db.Decimal(8, 3)
+  size                   String?
+  mesh                   String?
+  availableStockMt       Decimal       @default(0) @map("available_stock_mt") @db.Decimal(14, 3)
+  reservedMt             Decimal       @default(0) @map("reserved_mt") @db.Decimal(14, 3)
+  minimumOrderMt         Decimal       @default(0) @map("minimum_order_mt") @db.Decimal(14, 3)
+  expectedPricePerMt     Decimal?      @map("expected_price_per_mt") @db.Decimal(14, 2)
+  currency               String        @default("INR") @db.VarChar(3)
+  materialLocation       String?       @map("material_location")
+  packaging              String?
+  loadingAvailability    String?       @map("loading_availability")
+  stockAvailableOn       DateTime?     @map("stock_available_on") @db.Date
+  status                 ListingStatus @default(DRAFT)
+  reviewNotes            String?       @map("review_notes") @db.Text
+  reviewedById           String?       @map("reviewed_by_id") @db.Uuid
+  reviewedBy             User?         @relation("ListingReviewer", fields: [reviewedById], references: [id])
+  publishOnWebsite       Boolean       @default(false) @map("publish_on_website")
+  isDemonstration        Boolean       @default(false) @map("is_demonstration")
+  deletedAt              DateTime?     @map("deleted_at")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  inventory  Inventory?
+  movements  StockMovement[]
+  batches    MaterialBatch[]
+  offers     SupplierOffer[]
+
+  @@index([supplierCompanyId, status])
+  @@index([productId, status])
+  @@map("supplier_listings")
+}
+
+model Inventory {
+  id        String          @id @default(uuid()) @db.Uuid
+  listingId String          @unique @map("listing_id") @db.Uuid
+  listing   SupplierListing @relation(fields: [listingId], references: [id])
+  onHandMt  Decimal         @default(0) @map("on_hand_mt") @db.Decimal(14, 3)
+  reservedMt Decimal        @default(0) @map("reserved_mt") @db.Decimal(14, 3)
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  @@map("inventory")
+}
+
+model StockMovement {
+  id            String            @id @default(uuid()) @db.Uuid
+  listingId     String            @map("listing_id") @db.Uuid
+  listing       SupplierListing   @relation(fields: [listingId], references: [id])
+  type          StockMovementType
+  quantityMt    Decimal           @map("quantity_mt") @db.Decimal(14, 3)
+  referenceType String?           @map("reference_type")
+  referenceId   String?           @map("reference_id")
+  notes         String?
+  createdById   String?           @map("created_by_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  @@index([listingId, createdAt])
+  @@map("stock_movements")
+}
+
+model Rfq {
+  id                    String     @id @default(uuid()) @db.Uuid
+  reference             String     @unique
+  buyerCompanyId        String?    @map("buyer_company_id") @db.Uuid
+  buyerCompany          Company?   @relation("BuyerRfqs", fields: [buyerCompanyId], references: [id])
+  createdById           String?    @map("created_by_id") @db.Uuid
+  source                RfqSource  @default(PORTAL)
+  status                RfqStatus  @default(DRAFT)
+  contactName           String     @map("contact_name")
+  companyName           String     @map("company_name")
+  email                 String
+  phone                 String?
+  country               String?
+  grade                 String?
+  quantityMt            Decimal    @map("quantity_mt") @db.Decimal(14, 3)
+  sio2Requirement       String?    @map("sio2_requirement")
+  fe2o3Requirement      String?    @map("fe2o3_requirement")
+  ecRequirement         String?    @map("ec_requirement")
+  meshSize              String?    @map("mesh_size")
+  packaging             String?
+  deliveryLocation      String?    @map("delivery_location")
+  destinationPort       String?    @map("destination_port")
+  loadingPort           String?    @map("loading_port")
+  incoterm              Incoterm?
+  currency              String?    @db.VarChar(3)
+  requiredDeliveryDate  DateTime?  @map("required_delivery_date") @db.Date
+  additionalInfo        String?    @map("additional_info") @db.Text
+  guestUploadTokenHash  String?    @map("guest_upload_token_hash")
+  isDemonstration       Boolean    @default(false) @map("is_demonstration")
+  deletedAt             DateTime?  @map("deleted_at")
+  submittedAt           DateTime?  @map("submitted_at")
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  items        RfqItem[]
+  assignments  SupplierRfqAssignment[]
+  offers       SupplierOffer[]
+  quotations   Quotation[]
+  salesOrder   SalesOrder?
+  activities   CrmActivity[]
+
+  @@index([buyerCompanyId, status])
+  @@index([status])
+  @@index([email])
+  @@map("rfqs")
+}
+
+model RfqItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  rfqId       String   @map("rfq_id") @db.Uuid
+  rfq         Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  productId   String   @map("product_id") @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id])
+  grade       String?
+  quantityMt  Decimal  @map("quantity_mt") @db.Decimal(14, 3)
+  specifications Json?
+
+  @@index([rfqId])
+  @@index([productId])
+  @@map("rfq_items")
+}
+
+model SupplierRfqAssignment {
+  id                String           @id @default(uuid()) @db.Uuid
+  rfqId             String           @map("rfq_id") @db.Uuid
+  rfq               Rfq              @relation(fields: [rfqId], references: [id])
+  supplierCompanyId String           @map("supplier_company_id") @db.Uuid
+  supplierCompany   Company          @relation(fields: [supplierCompanyId], references: [id])
+  status            AssignmentStatus @default(ASSIGNED)
+  message           String?          @db.Text
+  assignedById      String?          @map("assigned_by_id") @db.Uuid
+  dueAt             DateTime?        @map("due_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  offer SupplierOffer?
+
+  @@unique([rfqId, supplierCompanyId])
+  @@index([supplierCompanyId, status])
+  @@map("supplier_rfq_assignments")
+}
+
+model SupplierOffer {
+  id                String      @id @default(uuid()) @db.Uuid
+  assignmentId      String      @unique @map("assignment_id") @db.Uuid
+  assignment        SupplierRfqAssignment @relation(fields: [assignmentId], references: [id])
+  rfqId             String      @map("rfq_id") @db.Uuid
+  rfq               Rfq         @relation(fields: [rfqId], references: [id])
+  supplierCompanyId String      @map("supplier_company_id") @db.Uuid
+  supplierCompany   Company     @relation(fields: [supplierCompanyId], references: [id])
+  listingId         String?     @map("listing_id") @db.Uuid
+  listing           SupplierListing? @relation(fields: [listingId], references: [id])
+  pricePerMt        Decimal     @map("price_per_mt") @db.Decimal(14, 2)
+  currency          String      @db.VarChar(3)
+  quantityMt        Decimal     @map("quantity_mt") @db.Decimal(14, 3)
+  packaging         String?
+  loadingPort       String?     @map("loading_port")
+  leadTimeDays      Int?        @map("lead_time_days")
+  validUntil        DateTime?   @map("valid_until") @db.Date
+  notes             String?     @db.Text
+  status            OfferStatus @default(SUBMITTED)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  quotations Quotation[]
+
+  @@index([rfqId])
+  @@index([supplierCompanyId])
+  @@map("supplier_offers")
+}
+
+model Quotation {
+  id                     String          @id @default(uuid()) @db.Uuid
+  reference              String          @unique
+  rfqId                  String          @map("rfq_id") @db.Uuid
+  rfq                    Rfq             @relation(fields: [rfqId], references: [id])
+  buyerCompanyId         String?         @map("buyer_company_id") @db.Uuid
+  buyerCompany           Company?        @relation(fields: [buyerCompanyId], references: [id])
+  offerId                String?         @map("offer_id") @db.Uuid
+  offer                  SupplierOffer?  @relation(fields: [offerId], references: [id])
+  status                 QuotationStatus @default(DRAFT)
+  currency               String          @db.VarChar(3)
+  procurementPricePerMt  Decimal         @map("procurement_price_per_mt") @db.Decimal(14, 2)
+  sellingPricePerMt      Decimal         @map("selling_price_per_mt") @db.Decimal(14, 2)
+  quantityMt             Decimal         @map("quantity_mt") @db.Decimal(14, 3)
+  packagingAmount        Decimal         @default(0) @map("packaging_amount") @db.Decimal(14, 2)
+  freightAmount          Decimal         @default(0) @map("freight_amount") @db.Decimal(14, 2)
+  taxRate                Decimal         @default(0) @map("tax_rate") @db.Decimal(6, 3)
+  taxAmount              Decimal         @default(0) @map("tax_amount") @db.Decimal(14, 2)
+  sellingSubtotal        Decimal         @map("selling_subtotal") @db.Decimal(14, 2)
+  sellingTotal           Decimal         @map("selling_total") @db.Decimal(14, 2)
+  procurementTotal       Decimal         @map("procurement_total") @db.Decimal(14, 2)
+  materialMargin         Decimal         @map("material_margin") @db.Decimal(14, 2)
+  incoterm               Incoterm?
+  loadingPort            String?         @map("loading_port")
+  destinationPort        String?         @map("destination_port")
+  commercialTerms        String?         @map("commercial_terms") @db.Text
+  deliveryTerms          String?         @map("delivery_terms") @db.Text
+  validUntil             DateTime?       @map("valid_until") @db.Date
+  specificationSnapshot  Json?           @map("specification_snapshot")
+  revisionOfId           String?         @map("revision_of_id") @db.Uuid
+  buyerNote              String?         @map("buyer_note") @db.Text
+  sentAt                 DateTime?       @map("sent_at")
+  respondedAt            DateTime?       @map("responded_at")
+  createdAt              DateTime        @default(now()) @map("created_at")
+  updatedAt              DateTime        @updatedAt @map("updated_at")
+
+  items      QuotationItem[]
+  salesOrder SalesOrder?
+
+  @@index([rfqId, status])
+  @@index([buyerCompanyId])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  quotationId  String    @map("quotation_id") @db.Uuid
+  quotation    Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  description  String
+  quantityMt   Decimal   @map("quantity_mt") @db.Decimal(14, 3)
+  unitPrice    Decimal   @map("unit_price") @db.Decimal(14, 2)
+  amount       Decimal   @db.Decimal(14, 2)
+
+  @@index([quotationId])
+  @@map("quotation_items")
+}
+
+model SalesOrder {
+  id              String           @id @default(uuid()) @db.Uuid
+  reference       String           @unique
+  quotationId     String           @unique @map("quotation_id") @db.Uuid
+  quotation       Quotation        @relation(fields: [quotationId], references: [id])
+  rfqId           String           @unique @map("rfq_id") @db.Uuid
+  rfq             Rfq              @relation(fields: [rfqId], references: [id])
+  buyerCompanyId  String?          @map("buyer_company_id") @db.Uuid
+  buyerCompany    Company?         @relation(fields: [buyerCompanyId], references: [id])
+  productName     String           @map("product_name")
+  quantityMt      Decimal          @map("quantity_mt") @db.Decimal(14, 3)
+  currency        String           @db.VarChar(3)
+  sellingTotal    Decimal          @map("selling_total") @db.Decimal(14, 2)
+  incoterm        Incoterm?
+  deliveryTerms   String?          @map("delivery_terms") @db.Text
+  status          SalesOrderStatus @default(CONFIRMED)
+  confirmedAt     DateTime         @default(now()) @map("confirmed_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  purchaseOrders PurchaseOrder[]
+  shipments      Shipment[]
+  payments       Payment[]
+
+  @@index([buyerCompanyId, status])
+  @@map("orders")
+}
+
+model PurchaseOrder {
+  id                String              @id @default(uuid()) @db.Uuid
+  reference         String              @unique
+  salesOrderId      String              @map("sales_order_id") @db.Uuid
+  salesOrder        SalesOrder          @relation(fields: [salesOrderId], references: [id])
+  supplierCompanyId String              @map("supplier_company_id") @db.Uuid
+  supplierCompany   Company             @relation(fields: [supplierCompanyId], references: [id])
+  offerId           String?             @map("offer_id") @db.Uuid
+  listingId         String?             @map("listing_id") @db.Uuid
+  status            PurchaseOrderStatus @default(DRAFT)
+  currency          String              @db.VarChar(3)
+  pricePerMt        Decimal             @map("price_per_mt") @db.Decimal(14, 2)
+  quantityMt        Decimal             @map("quantity_mt") @db.Decimal(14, 3)
+  total             Decimal             @db.Decimal(14, 2)
+  terms             String?             @db.Text
+  expectedShipDate  DateTime?           @map("expected_ship_date") @db.Date
+  issuedAt          DateTime?           @map("issued_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  shipments Shipment[]
+
+  @@index([supplierCompanyId, status])
+  @@index([salesOrderId])
+  @@map("purchase_orders")
+}
+
+model Shipment {
+  id              String         @id @default(uuid()) @db.Uuid
+  salesOrderId    String         @map("sales_order_id") @db.Uuid
+  salesOrder      SalesOrder     @relation(fields: [salesOrderId], references: [id])
+  purchaseOrderId String?        @map("purchase_order_id") @db.Uuid
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  status          ShipmentStatus @default(PLANNED)
+  mode            FreightMode    @default(ROAD)
+  loadingPort     String?        @map("loading_port")
+  destinationPort String?        @map("destination_port")
+  carrier         String?
+  trackingRef     String?        @map("tracking_ref")
+  containerRef    String?        @map("container_ref")
+  etd             DateTime?      @db.Date
+  eta             DateTime?      @db.Date
+  dispatchedAt    DateTime?      @map("dispatched_at")
+  deliveredAt     DateTime?      @map("delivered_at")
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  @@index([salesOrderId])
+  @@map("shipments")
+}
+
+model Payment {
+  id              String           @id @default(uuid()) @db.Uuid
+  salesOrderId    String?          @map("sales_order_id") @db.Uuid
+  salesOrder      SalesOrder?      @relation(fields: [salesOrderId], references: [id])
+  purchaseOrderId String?          @map("purchase_order_id") @db.Uuid
+  direction       PaymentDirection
+  amount          Decimal          @db.Decimal(14, 2)
+  currency        String           @db.VarChar(3)
+  status          PaymentStatus    @default(PENDING)
+  reference       String?
+  notes           String?
+  paidAt          DateTime?        @map("paid_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+
+  @@index([salesOrderId])
+  @@map("payments")
+}
+
+model Document {
+  id                String             @id @default(uuid()) @db.Uuid
+  ownerCompanyId    String?            @map("owner_company_id") @db.Uuid
+  ownerCompany      Company?           @relation("CompanyDocuments", fields: [ownerCompanyId], references: [id])
+  buyerCompanyId    String?            @map("buyer_company_id") @db.Uuid
+  supplierCompanyId String?            @map("supplier_company_id") @db.Uuid
+  relatedType       String             @map("related_type")
+  relatedId         String             @map("related_id")
+  category          DocumentCategory
+  visibility        DocumentVisibility @default(ADMIN)
+  fileName          String             @map("file_name")
+  storageKey        String             @map("storage_key")
+  mimeType          String             @map("mime_type")
+  sizeBytes         Int                @map("size_bytes")
+  uploadedById      String?            @map("uploaded_by_id") @db.Uuid
+  uploadedBy        User?              @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+  createdAt         DateTime           @default(now()) @map("created_at")
+
+  @@index([relatedType, relatedId])
+  @@index([buyerCompanyId])
+  @@index([supplierCompanyId])
+  @@map("documents")
+}
+
+model Enquiry {
+  id        String        @id @default(uuid()) @db.Uuid
+  type      EnquiryType
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  country   String?
+  message   String        @db.Text
+  status    EnquiryStatus @default(NEW)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([email])
+  @@map("enquiries")
+}
+
+model CrmActivity {
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String?   @map("company_id") @db.Uuid
+  company      Company?  @relation(fields: [companyId], references: [id])
+  rfqId        String?   @map("rfq_id") @db.Uuid
+  rfq          Rfq?      @relation(fields: [rfqId], references: [id])
+  type         CrmType
+  subject      String
+  body         String?   @db.Text
+  dueAt        DateTime? @map("due_at")
+  completedAt  DateTime? @map("completed_at")
+  assignedToId String?   @map("assigned_to_id") @db.Uuid
+  createdById  String?   @map("created_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([dueAt])
+  @@index([companyId])
+  @@map("crm_activities")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at")
+  userAgent        String?   @map("user_agent")
+  ip               String?
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([refreshTokenHash])
+  @@map("sessions")
+}
+
+model AuthToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, purpose])
+  @@index([tokenHash])
+  @@map("auth_tokens")
+}
+
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
+}
+
+model ContentPage {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique
+  title     String
+  summary   String?
+  body      String   @db.Text
+  published Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("content_pages")
+}
+
+model GalleryItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  title            String
+  caption          String
+  category         String
+  imageUrl         String   @map("image_url")
+  altText          String   @map("alt_text")
+  isRepresentative Boolean  @default(true) @map("is_representative")
+  sortOrder        Int      @default(0) @map("sort_order")
+  published        Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("gallery_items")
+}
+
+model ReferenceCounter {
+  key       String
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+
+  @@id([key, year])
+  @@map("reference_counters")
+}

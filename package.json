@@ -1,0 +1,27 @@
+{
+  "name": "lakshmi-enterprises",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lakshmi Enterprises — quartz and industrial mineral trading platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @lakshmi/api\" \"npm run dev -w @lakshmi/web\"",
+    "build": "npm run db:generate && npm run build -w @lakshmi/api && npm run build -w @lakshmi/web",
+    "db:up": "docker compose up -d",
+    "db:generate": "npm run prisma:generate -w @lakshmi/database",
+    "db:migrate": "npm run prisma:migrate -w @lakshmi/database",
+    "db:deploy": "npm run prisma:deploy -w @lakshmi/database",
+    "db:seed": "npm run seed -w @lakshmi/database",
+    "test": "npm run test -w @lakshmi/api",
+    "test:e2e": "npm run test:e2e -w @lakshmi/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
