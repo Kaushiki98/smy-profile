@@ -43,7 +43,7 @@ export function HomePage({ products }: { products: CatalogueProduct[] }) {
           </div>
         </div>
         <div className="relative min-h-[420px] overflow-hidden rounded-[2rem] bg-navy-deep">
-          <Image src="/media/hero-quartz.jpg" alt="White quartz mineral" fill priority className="object-cover" sizes="(min-width: 1024px) 42vw, 100vw" />
+          <Image src="/media/hero-quartz.jpg" alt="White quartz mineral" fill priority quality={70} className="object-cover" sizes="(min-width: 1024px) 42vw, 100vw" />
           <div className="absolute inset-4 rounded-[1.4rem] border border-gold/50" />
         </div>
       </section>
@@ -142,7 +142,7 @@ export function HomePage({ products }: { products: CatalogueProduct[] }) {
       <section className="mx-auto max-w-page px-5 pb-24">
         <div className="overflow-hidden rounded-[2rem] bg-white shadow-card md:grid md:grid-cols-2">
           <div className="relative min-h-64">
-            <Image src="/media/mineral-loading.jpg" alt="Representative bulk mineral handling" fill className="object-cover" sizes="50vw" />
+            <Image src="/media/mineral-loading.jpg" alt="Representative bulk mineral handling" fill quality={70} className="object-cover" sizes="(min-width: 768px) 38rem, 100vw" />
           </div>
           <div className="p-8 sm:p-12">
             <p className="text-xs tracking-[0.22em] text-gold">GLOBAL BUSINESS ENQUIRIES</p>

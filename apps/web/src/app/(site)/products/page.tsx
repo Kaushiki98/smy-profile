@@ -26,7 +26,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <section className="mx-auto grid max-w-page gap-5 px-5 py-10 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => (
           <article key={product.id} className="overflow-hidden rounded-[1.4rem] border border-line bg-white">
-            <div className="relative h-52 bg-canvas">{product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill className="object-cover" sizes="33vw" /> : null}</div>
+            <div className="relative h-52 bg-canvas">{product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill quality={68} className="object-cover" sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw" /> : null}</div>
             <div className="p-5">
               <p className="text-xs tracking-[0.16em] text-gold">{product.category?.name || "MINERAL"}</p>
               <h2 className="mt-2 font-display text-2xl text-navy">{product.name}</h2>

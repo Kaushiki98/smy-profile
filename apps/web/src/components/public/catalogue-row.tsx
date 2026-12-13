@@ -37,7 +37,7 @@ export function CatalogueRow({ products }: { products: CatalogueProduct[] }) {
         {products.map((product) => (
           <article key={product.id} className="group w-[18.5rem] shrink-0 snap-start overflow-hidden rounded-[1.4rem] border border-line bg-white shadow-card sm:w-[20rem]">
             <div className="relative h-48 overflow-hidden bg-canvas">
-              {product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill className="object-cover transition duration-700 group-hover:scale-[1.04]" sizes="320px" /> : null}
+              {product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill quality={68} className="object-cover transition duration-700 group-hover:scale-[1.04]" sizes="320px" /> : null}
             </div>
             <div className="grid gap-3 p-5">
               <h3 className="font-display text-xl text-navy">{product.name}</h3>

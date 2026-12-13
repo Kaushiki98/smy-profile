@@ -12,6 +12,13 @@ body {
   font-feature-settings: "ss01" on, "cv11" on;
 }
 
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rise { animation: rise 0.55s ease-out both; }
+
 ::selection { background: #b99a62; color: #142b43; }
 
 :focus-visible {

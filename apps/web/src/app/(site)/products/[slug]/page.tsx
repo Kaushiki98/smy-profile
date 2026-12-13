@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /> : null}
       <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="relative min-h-80 overflow-hidden rounded-[1.8rem] bg-navy-deep">
-          {product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill className="object-cover" sizes="45vw" priority /> : null}
+          {product.imageUrl ? <Image src={product.imageUrl} alt={product.imageAlt || product.name} fill quality={70} className="object-cover" sizes="(min-width: 1024px) 36rem, 100vw" priority /> : null}
         </div>
         <div>
           <p className="text-xs tracking-[0.22em] text-gold">PRODUCT</p>
