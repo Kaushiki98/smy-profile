@@ -465,7 +465,9 @@ export function QuoteForm({
                   {grades.map((item) => (
                     <option key={item.slug} value={item.slug}>
                       {item.meshLabel}
-                      {typeof item.micronApprox === "object" || item.micronApprox == null
+                      {typeof item.micronApprox === "object" ||
+                      item.micronApprox === null ||
+                      item.micronApprox === undefined
                         ? ""
                         : ` · about ${item.micronApprox} microns`}
                     </option>

@@ -41,19 +41,34 @@ function clientIp(request: NextRequest) {
   ).trim();
 }
 
+function isControl(code: number) {
+  return code <= 0x1f || code === 0x7f;
+}
+
 // One line, no control characters, bounded length. Keeps header-injection and huge payloads out of the email.
 function line(value: unknown, max = 200) {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f]+/g, " ")
-    .trim()
-    .slice(0, max);
+  let out = "";
+  let pendingSpace = false;
+  for (const char of String(value ?? "")) {
+    if (isControl(char.charCodeAt(0))) {
+      pendingSpace = true;
+      continue;
+    }
+    if (pendingSpace && out.length > 0) out += " ";
+    pendingSpace = false;
+    out += char;
+  }
+  return out.trim().slice(0, max);
 }
 
 function block(value: unknown, max = 4000) {
-  return String(value ?? "")
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
-    .trim()
-    .slice(0, max);
+  let out = "";
+  for (const char of String(value ?? "")) {
+    const code = char.charCodeAt(0);
+    if (isControl(code) && code !== 0x09 && code !== 0x0a && code !== 0x0d) continue;
+    out += char;
+  }
+  return out.trim().slice(0, max);
 }
 
 function reply(status: number, message: string, extra: Record<string, unknown> = {}) {
