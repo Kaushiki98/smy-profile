@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { pageMeta } from "@/lib/seo";
 import { PageHero } from "@/components/public/page-hero";
 
@@ -13,27 +12,6 @@ const steps = [
   ["Tell us what you need", "Send the product, grade, quantity and destination."],
   ["We find and check the material", "We source from suppliers and confirm the specification against the batch."],
   ["You get a clear quotation", "Price, delivery terms and validity are written on one document."],
-];
-
-const team = [
-  {
-    name: "Swamy Nadikatla",
-    role: "Founder & Business Head",
-    focus: ["Business strategy", "Operations", "Management"],
-    photo: "/team/swamy-nadikatla.jpg",
-  },
-  {
-    name: "Sana Vinay",
-    role: "Business Partner",
-    focus: ["Mining", "Mineral Trading", "Business Development"],
-    photo: "/team/sana-vinay.jpg",
-  },
-  {
-    name: "Annyam Rajeev",
-    role: "Business Partner",
-    focus: ["Procurement", "Trading", "Commercial Operations"],
-    photo: "/team/annyam-rajeev.jpg",
-  },
 ];
 
 const reasons = [
@@ -55,14 +33,14 @@ export default function AboutPage() {
         <h2 className="font-display text-4xl text-navy">Who we are</h2>
         <div className="grid gap-5 text-lg leading-8 text-ink/80">
           <p>
-            We are a trading desk, not a mine. We work between producers and the industries that use their material,
-            handling sourcing, procurement and supply coordination so that buyers deal with one team from enquiry to
-            delivery.
+            We&apos;re a small trading team that sits between the people who produce minerals and the businesses that
+            rely on them. We don&apos;t run a mine. Our job is to find the right material, check it properly and get it
+            to you, so you have one team to talk to from your first question to the day the truck arrives.
           </p>
           <p>
-            Our work covers quartz in lump, granule and powder form, along with other industrial minerals. Every
-            requirement is reviewed by a person, and every quotation states the grade, quantity, price and delivery
-            terms in writing.
+            Most of what we supply is quartz, in lumps, granules and powder, along with other industrial minerals. A
+            real person reads every enquiry, and every quote spells out the grade, quantity, price and delivery terms in
+            writing. No surprises, just straight answers and material you can count on.
           </p>
         </div>
       </section>
@@ -99,35 +77,6 @@ export default function AboutPage() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section className="border-y border-line bg-white">
-        <div className="mx-auto max-w-page px-5 py-20">
-          <h2 className="font-display text-4xl text-navy">Meet Our Leadership Team</h2>
-          <p className="mt-4 max-w-2xl text-base leading-8 text-mute">
-            The people who source, negotiate and supply. You deal with them directly.
-          </p>
-          <ul className="mt-12 grid gap-8 md:grid-cols-3">
-            {team.map((person) => (
-              <li key={person.name} className="rounded-[1.6rem] border border-line bg-canvas p-6 text-center">
-                <div className="relative mx-auto h-60 w-48 overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-                  <Image
-                    src={person.photo}
-                    alt={person.name}
-                    fill
-                    quality={70}
-                    className="object-cover object-top"
-                    sizes="12rem"
-                  />
-                </div>
-                <h3 className="mt-6 font-display text-xl text-navy">{person.name}</h3>
-                <p className="mt-2 text-xs font-medium tracking-[0.16em] text-gold-ink">{person.role.toUpperCase()}</p>
-                <span aria-hidden="true" className="mx-auto mt-4 block h-px w-10 bg-gold" />
-                <p className="mt-4 text-sm leading-7 text-mute">{person.focus.join(" · ")}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
       </section>
 
       <section className="mx-auto max-w-page px-5 py-20">

@@ -37,7 +37,7 @@ export const powderApplications = [
   },
   {
     title: "Glass manufacturing",
-    image: "/media/glossy-quartz.jpg",
+    image: "/media/glossy-quartz-v2.jpg",
     alt: "Representative glossy quartz",
     text: "Container, flat and specialty glass makers enquire for silica-bearing feedstock.",
   },

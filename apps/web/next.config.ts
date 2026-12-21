@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
       { source: "/industries", destination: "/", permanent: true },
       { source: "/sourcing", destination: "/about", permanent: true },
       { source: "/gallery", destination: "/products", permanent: true },
+      // Buyer and supplier portals are not open yet. Temporary (307) so browsers do not cache it;
+      // delete these two lines to turn sign-in and registration back on.
+      { source: "/login", destination: "/", permanent: false },
+      { source: "/register/:path*", destination: "/", permanent: false },
     ];
   },
   async headers() {

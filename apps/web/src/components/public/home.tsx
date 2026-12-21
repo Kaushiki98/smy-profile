@@ -120,20 +120,10 @@ export function HomePage({ products }: { products: CatalogueProduct[] }) {
         {products.length ? (
           <CatalogueRow
             products={products}
-            leading={
-              <>
-                <p className="text-xs tracking-[0.22em] text-gold-ink">CATALOGUE</p>
-                <h2 className="mt-3 font-display text-4xl text-navy">Products</h2>
-              </>
-            }
-            trailing={
-              <Link
-                href="/products"
-                className="hidden text-sm text-navy underline decoration-gold-ink underline-offset-4 sm:inline"
-              >
-                View products
-              </Link>
-            }
+            eyebrow="CATALOGUE"
+            title="Products"
+            moreHref="/products"
+            moreLabel="View products"
           />
         ) : (
           <>

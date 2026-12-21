@@ -1,18 +1,25 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard } from "@/components/public/blocks";
 import type { CatalogueProduct } from "@/components/public/home";
 
+// Takes plain strings, not JSX: elements built in a server component and handed to this
+// client component trigger React's "unique key" warning in development.
 export function CatalogueRow({
   products,
-  leading,
-  trailing,
+  eyebrow,
+  title,
+  moreHref,
+  moreLabel,
 }: {
   products: CatalogueProduct[];
-  leading?: ReactNode;
-  trailing?: ReactNode;
+  eyebrow?: string;
+  title: string;
+  moreHref?: string;
+  moreLabel?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const target = useRef<number | null>(null);
@@ -73,9 +80,19 @@ export function CatalogueRow({
   return (
     <div>
       <div className="mb-8 flex items-end justify-between gap-6">
-        <div>{leading}</div>
+        <div>
+          {eyebrow ? <p className="text-xs tracking-[0.22em] text-gold-ink">{eyebrow}</p> : null}
+          <h2 className="mt-3 font-display text-4xl text-navy">{title}</h2>
+        </div>
         <div className="flex items-center gap-4">
-          {trailing}
+          {moreHref && moreLabel ? (
+            <Link
+              href={moreHref}
+              className="hidden text-sm text-navy underline decoration-gold-ink underline-offset-4 sm:inline"
+            >
+              {moreLabel}
+            </Link>
+          ) : null}
           <div className="flex gap-1.5">
             <button
               type="button"
