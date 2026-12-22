@@ -151,24 +151,7 @@ export async function POST(request: NextRequest) {
       block(body.additionalInfo) || "-",
     ].join("\n");
   } else if (body.kind === "contact") {
-    const name = line(body.name, 120);
-    const message = block(body.message);
-    if (!name || !message) return reply(400, "Name and message are required.");
-    const type = ["BUYER", "SUPPLIER"].includes(String(body.type)) ? String(body.type).toLowerCase() : "general";
-    subject = `New ${type} message - ${name}`;
-    text = [
-      rows([
-        ["Type", type],
-        ["Name", name],
-        ["Company", line(body.company, 160)],
-        ["Email", email],
-        ["Phone", line(body.phone, 60)],
-        ["Country", line(body.country, 80)],
-      ]),
-      "",
-      "Message:",
-      message,
-    ].join("\n");
+    return reply(503, "The contact form is closed. Please email us directly.");
   } else {
     return reply(400, "The enquiry could not be read.");
   }
