@@ -67,7 +67,7 @@ const PRODUCTS = [
     "glossy-quartz",
     "A quartz category requested where surface appearance is part of the buyer’s grade discussion.",
     "Glossy quartz is offered as a trading category. Colour, lustre and chemistry are confirmed against the batch, not from the photograph.",
-    "/media/glossy-quartz.jpg",
+    "/media/glossy-quartz-v2.jpg",
     "Representative glossy white quartz",
   ],
   [
@@ -83,7 +83,7 @@ const PRODUCTS = [
     "low-ec-quartz",
     "Quartz enquiries where electrical conductivity is a stated requirement.",
     "Low EC is a buyer requirement, not a standing certificate. Conductivity is recorded per batch when a laboratory result is available.",
-    "/media/glossy-quartz.jpg",
+    "/media/glossy-quartz-v2.jpg",
     "Representative quartz imagery. Conductivity is confirmed by batch report, not by photograph.",
   ],
   [
@@ -366,7 +366,7 @@ async function main() {
       "Glossy quartz",
       "Representative imagery. Surface appearance is not a chemical specification.",
       "glossy",
-      "/media/glossy-quartz.jpg",
+      "/media/glossy-quartz-v2.jpg",
     ],
     ["Milky quartz", "Representative imagery of milky quartz.", "milky", "/media/milky-quartz.jpg"],
     [

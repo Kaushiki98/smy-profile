@@ -18,16 +18,19 @@ async function bootstrap() {
   app.enableCors({ origin: process.env.WEB_ORIGIN || "http://localhost:3000", credentials: true });
   app.setGlobalPrefix("api/v1", { exclude: ["health"] });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-  const swagger = new DocumentBuilder()
-    .setTitle("Lakshmi Enterprises API")
-    .setDescription(
-      "B2B quartz and industrial mineral trading platform. Browser clients use httpOnly cookies. Scripts may send a bearer access token.",
-    )
-    .setVersion("1.0")
-    .addBearerAuth()
-    .addCookieAuth("le_access")
-    .build();
-  SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, swagger));
+  // API docs describe every route, so they are only served outside production.
+  if (process.env.NODE_ENV !== "production") {
+    const swagger = new DocumentBuilder()
+      .setTitle("Lakshmi Enterprises API")
+      .setDescription(
+        "B2B quartz and industrial mineral trading platform. Browser clients use httpOnly cookies. Scripts may send a bearer access token.",
+      )
+      .setVersion("1.0")
+      .addBearerAuth()
+      .addCookieAuth("le_access")
+      .build();
+    SwaggerModule.setup("api/docs", app, SwaggerModule.createDocument(app, swagger));
+  }
   app.get(StorageService).logDriver();
   const port = Number(process.env.API_PORT || 4000);
   await app.listen(port);

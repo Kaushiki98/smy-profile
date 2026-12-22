@@ -6,7 +6,7 @@ import { catalogueProducts } from "@/lib/public-catalogue";
 
 export const metadata: Metadata = pageMeta(
   "Quartz products",
-  "Glossy Quartz - Low EC, Semi Glossy Quartz - Low EC, Milky Quartz, Granular Quartz Lumps, Semi Granular Quartz Lumps, M Grade and B Grade from Lakshmi Enterprises.",
+  "Glossy Quartz, Semi-Glossy Quartz, Granular Quartz, Semi-Granular Quartz, Milky Quartz, M-Grade Quartz and B-Grade Quartz from Lakshmi Enterprises.",
   "/products",
 );
 

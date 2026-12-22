@@ -299,7 +299,7 @@ export const legalDocuments: Record<string, LegalDocument> = {
       {
         heading: "Information, not an offer",
         blocks: [
-          "Product names and descriptions on this site, such as Glossy Quartz - Low EC, Milky Quartz, Granular Quartz Lumps, M Grade, B Grade, quartz powder and quartz granules, describe trading categories. They are not an offer to sell a specific lot and do not reserve any stock.",
+          "Product names and descriptions on this site, such as Glossy Quartz, Milky Quartz, Granular Quartz, M-Grade Quartz, B-Grade Quartz, quartz powder and quartz granules, describe trading categories. They are not an offer to sell a specific lot and do not reserve any stock.",
         ],
       },
       {
