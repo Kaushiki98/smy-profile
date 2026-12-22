@@ -8,7 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/products",
     "/products/quartz-powder",
     "/products/quartz-granules",
-    "/contact",
     "/request-quote",
     "/privacy",
     "/terms",

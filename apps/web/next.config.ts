@@ -21,13 +21,15 @@ const nextConfig: NextConfig = {
       // delete these two lines to turn sign-in and registration back on.
       { source: "/login", destination: "/", permanent: false },
       { source: "/register/:path*", destination: "/", permanent: false },
+      // Contact form is closed until outbound email can deliver to the company inbox.
+      { source: "/contact", destination: "/", permanent: false },
     ];
   },
   async headers() {
     return [
       {
         // Portal and sign-in pages are not for search engines.
-        source: "/:area(admin|buyer|supplier|login|register|forgot-password|reset-password|verify-email)/:path*",
+        source: "/:area(admin|buyer|supplier|login|register|forgot-password|reset-password|verify-email|contact)/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
       {
